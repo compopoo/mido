@@ -17,13 +17,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
   :root{color-scheme:only dark;
-    --bg:#f4f6f9; --card:rgba(255,255,255,.8); --card2:#eef1f5; --line:#e2e6ec;
+    --bg:#f4f6f9; --card:rgba(255,255,255,.8); --card2:#eef1f5; --line:#d5dae2;
     --text:#1b1f27; --sub:#5b6472; --dim:#939aa6;
     --acc:#2563eb; --acc2:#3b82f6; --ok:#16a34a; --warn:#d97706; --bad:#e5484d;
     --chest:#ff8a5c; --back:#5aa9ff; --legs:#4cc27e; --shoulder:#c38bff; --tri:#ffb37f; --bi:#7fd3ff; --abs:#f2c14e; --forearm:#9fb3c8; --cardio:#ff8fb1; --warmup:#b0b5bd;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html[data-page=today]{--tc:#16a34a;--wave:#6fd39a;--line:#b9e5c9;--tint:#aee3c2} html[data-page=diet]{--tc:#e8456b;--wave:#ff8fa3;--line:#ffc9d2;--tint:#ffbfcb} html[data-page=history]{--tc:#2563eb;--wave:#7aa7ff;--line:#c7d9ff;--tint:#b9d0ff} html[data-page=stats]{--tc:#7c4dff;--wave:#a996ff;--line:#d6ccff;--tint:#cfc3ff} html[data-page=ex]{--tc:#f08a1c;--wave:#ffb562;--line:#ffd9a8;--tint:#ffd49c}
+  html[data-page=today]{--tc:#16a34a;--wave:#6fd39a;--line:#a3dcb8;--tint:#aee3c2} html[data-page=diet]{--tc:#e8456b;--wave:#ff8fa3;--line:#ffb3c0;--tint:#ffbfcb} html[data-page=history]{--tc:#2563eb;--wave:#7aa7ff;--line:#b0caff;--tint:#b9d0ff} html[data-page=stats]{--tc:#7c4dff;--wave:#a996ff;--line:#c6b8ff;--tint:#cfc3ff} html[data-page=ex]{--tc:#f08a1c;--wave:#ffb562;--line:#ffca88;--tint:#ffd49c}
   html,body{margin:0;background:var(--bg);forced-color-adjust:none;color:var(--text);font-family:"Noto Sans KR",system-ui,sans-serif;font-size:15px}
   button,input,select,textarea{font:inherit;color:inherit}
   ::placeholder{color:#9aa1ad;opacity:1} select option{background:#fff;color:#1b1f27}
@@ -758,7 +758,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v88';
+const APP_VER='v89';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
