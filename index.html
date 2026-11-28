@@ -758,7 +758,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v86';
+const APP_VER='v87';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1382,7 +1382,11 @@ async function checkUpdate(){
 }
 setInterval(()=>{ if(updPending) checkUpdate(); },20000);
 window.addEventListener('load',()=>setTimeout(checkUpdate,1500));
-(function(){ const sp=document.getElementById('splash'); if(!sp) return; setTimeout(()=>{ sp.classList.add('out'); setTimeout(()=>sp.remove(),200); },700); })();
+(function(){ const sp=document.getElementById('splash'); if(!sp) return;
+  // 크롬 시작 화면이 걷힌 뒤부터 시간을 잼: 페이지 로드가 끝나고 화면이 실제로 그려진 다음
+  const go=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{ sp.classList.add('out'); setTimeout(()=>sp.remove(),200); },700)));
+  if(document.readyState==='complete') go(); else window.addEventListener('load',go,{once:true});
+})();
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkUpdate(); });
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') for(const k in saveTimers){ clearTimeout(saveTimers[k]); flush(k); } });
 </script>
