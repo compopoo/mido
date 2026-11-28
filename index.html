@@ -497,6 +497,15 @@ function prevFor(name, before){
 }
 
 /* ---------- 오늘 화면 ---------- */
+function bodyPhotoCard(date){
+  const ph=(S.photos||[]).filter(p=>p.date===date);
+  return `<div class="sec-title">눈바디</div><div class="card">
+        <button class="btn sec" data-act="dtphoto" style="width:100%;padding:11px">+ 사진 추가</button>
+    <input type="file" id="dtFile" accept="image/*" class="hidden">
+    ${ph.length?`<div class="thumbs">${ph.map(p=>`<img src="${p.data}" data-act="dtview" data-id="${p.id}">`).join('')}</div>`:`<div class="muted" style="font-size:12.5px;margin-top:10px">같은 장소·같은 자세로 찍으면 변화가 잘 보여요. 사진은 올리면 바로 저장돼요.</div>`}
+    <button class="ghost" style="width:100%;margin-top:12px" data-act="dtgallery">눈바디 모아보기 ${(S.photos||[]).length?`(${S.photos.length}장)`:''}</button>
+  </div>`;
+}
 function renderToday(){
   const date=S.date, l=viewLog(date), d=parse(date);
   const isToday = date===todayStr();
@@ -532,6 +541,7 @@ ${weekStrip(date)}${l.finishedAt?`<div class="card finished top"><span>오늘 �
     ${puCard(date, dv.pullup)}
     <button class="btn ${dirty?'':'outline'}" id="saveDaily" style="width:100%;padding:12px;margin-top:14px" data-act="savedaily">저장</button>
   </div>`;
+  h += bodyPhotoCard(date);
   $('#view').innerHTML = h;
 }
 function exCard(e,ei,date){
@@ -760,7 +770,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v92';
+const APP_VER='v93';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1237,18 +1247,13 @@ function renderDiet(){
   h+=`<div class="muted" style="font-size:12px;margin:-4px 4px 10px;line-height:1.6">음식 이름을 치면 자주 먹는 음식의 대략 칼로리가 떠요. 양이 다르면 숫자만 고치면 돼요.</div>
   <button class="btn ${dirtyD?'':'outline'}" id="saveDiet" style="width:100%;padding:13px;margin:0 0 18px" data-act="dtsave">저장</button>`;
   // 기초대사량 · 체중 · 눈바디
-  const hb=bmrHist(), ph=(S.photos||[]).filter(p=>p.date===date);
-  h+=`<div class="sec-title">기초대사량 · 체중 · 눈바디</div><div class="card">
+  const hb=bmrHist();
+  h+=`<div class="sec-title">기초대사량 · 체중</div><div class="card">
     <div class="pugrid g2"><div class="unit" data-u="kcal"><input inputmode="numeric" placeholder="기초대사량" value="${esc(sb.bmr)}" data-di="bmr"></div>
       <div class="unit" data-u="kg"><input inputmode="decimal" placeholder="체중" value="${esc(sb.wt)}" data-di="wt"></div></div>
     <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.6">${hb.length?`기초대사량을 바꾸면 <b style="color:var(--text);font-weight:500">${d.getMonth()+1}월 ${d.getDate()}일부터</b> 새 값이 적용돼요.`:'인바디에 나온 기초대사량을 넣어 주세요.'} 체중은 운동 소모 칼로리 계산에 쓰여요.</div>
     ${hb.length>1||(hb.length&&hb[0].from!=='0000-00-00')?`<div class="muted" style="font-size:12px;margin-top:4px;line-height:1.7">변경 기록: ${hb.map(x=>`${x.from==='0000-00-00'?'처음':x.from.slice(5).replace('-','/')} ${x.v}`).join(' → ')}</div>`:''}
     <button class="btn ${dirtyB?'':'outline'}" id="saveBody" style="width:100%;padding:12px;margin-top:12px" data-act="dtbody">저장</button>
-    <div class="lbl" style="margin-top:18px">눈바디</div>
-    <button class="btn sec" data-act="dtphoto" style="width:100%;padding:11px">+ 사진 추가</button>
-    <input type="file" id="dtFile" accept="image/*" class="hidden">
-    ${ph.length?`<div class="thumbs">${ph.map(p=>`<img src="${p.data}" data-act="dtview" data-id="${p.id}">`).join('')}</div>`:`<div class="muted" style="font-size:12.5px;margin-top:10px">같은 장소·같은 자세로 찍으면 변화가 잘 보여요. 사진은 올리면 바로 저장돼요.</div>`}
-    <button class="ghost" style="width:100%;margin-top:12px" data-act="dtgallery">눈바디 모아보기 ${(S.photos||[]).length?`(${S.photos.length}장)`:''}</button>
   </div>`;
   $('#view').innerHTML=h;
 }
@@ -1275,7 +1280,7 @@ function openGallery(){
   let h=`<div class="sheet-in tall"><div class="sheet-top"><b>눈바디 모아보기</b><button class="x" data-g="close">×</button></div>`;
   if(wts.length>=2) h+=`<div class="lbl">체중 추이</div>${weightChart(wts)}`;
   else if(wts.length===1) h+=`<div class="muted" style="margin-bottom:10px">체중 기록이 2번 이상 쌓이면 그래프가 생겨요</div>`;
-  if(!ps.length) h+=`<div class="empty-note">아직 사진이 없어요.<br>식단 탭 아래 "+ 사진"으로 기록해 보세요.</div>`;
+  if(!ps.length) h+=`<div class="empty-note">아직 사진이 없어요.<br>운동 탭 아래 "+ 사진 추가"로 기록해 보세요.</div>`;
   else {
     if(ps.length>=2){ const a=ps[0], b=ps[ps.length-1];
       h+=`<div class="lbl" style="margin-top:6px">처음 vs 최근</div><div class="cmp">${[a,b].map(p=>`<figure><img src="${p.data}" data-g="view" data-id="${p.id}"><figcaption>${p.date.slice(5).replace('-','/')}${weightFor(p.date)?` · ${weightFor(p.date)}kg`:''}</figcaption></figure>`).join('')}</div>`; }
@@ -1357,7 +1362,7 @@ $('#view').addEventListener('pointerdown',e=>{ if(e.target.closest('.sugg')) e.p
 try{ S.logs=JSON.parse(lsGet()||'{}')||{}; }catch(e){ S.logs={}; }
 try{ S.my=JSON.parse(localStorage.getItem('setlog.my')||'null'); }catch(e){ S.my=null; }
 try{ const rs=JSON.parse(sessionStorage.getItem('setlog.resume')||'null'); if(rs){ sessionStorage.removeItem('setlog.resume'); if(rs.tab) S.tab=rs.tab; if(rs.date) S.date=rs.date; setTimeout(()=>scrollTo(0,rs.y||0),50); } }catch(e){}
-S.photos=[]; loadPhotos().then(()=>{ if(S.tab==='diet') render(); });
+S.photos=[]; loadPhotos().then(()=>{ if(S.tab==='today') render(); });
 setSync('','');
 render();
 try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
