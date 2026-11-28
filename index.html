@@ -582,7 +582,7 @@ function weekStrip(date){
   for(let i=0;i<7;i++){ const d=addDays(ws,i), dd=parse(d);
     const l=S.local[d]||S.logs[d]; const done=saved(l); if(done) n++;
     const lab = l&&l.exercises.length ? (PARTS[partsOf(l).filter(p=>!['warmup','cardio'].includes(p))[0]]||'') : '';
-    h+=`<button class="wd ${d===date?'sel':''} ${d===td?'today':''} ${dd.getDay()===6?'sat':dd.getDay()===0?'sun':''}" data-act="open" data-d="${d}">
+    h+=`<button class="wd ${d===date?'sel':''} ${d===td?'today':''} ${dd.getDay()===0||isHoli(d)?'sun':dd.getDay()===6?'sat':''}" data-act="open" data-d="${d}">
       <span class="w">${DOW[dd.getDay()]}</span><span class="n">${dd.getDate()}</span>
       <span class="lab" style="${done?`background:${colorOf(l)};color:#111`:(lab?'border:1px dashed var(--dim)':'')}">${esc(lab)||'&nbsp;'}</span></button>`; }
   return h+`</div><div class="muted" style="margin:-4px 2px 12px;text-align:right">이번 주 ${n}일 운동</div>`;
@@ -600,7 +600,7 @@ function renderHistory(){
   <div class="card" style="padding:10px 12px 12px"><div class="cal">${['일','월','화','수','목','금','토'].map((x,i)=>`<div class="h ${i===6?'sat':i===0?'sun':''}">${x}</div>`).join('')}`;
   const cell=(ds,inMonth)=>{ const dd=parse(ds), wd=dd.getDay(), l=byDate[ds];
     const done=saved(l), lab=l&&l.exercises.length? (PARTS[partsOf(l).filter(p=>!['warmup','cardio'].includes(p))[0]]||'') : '';
-    const cls=[wd===6?'sat':'', wd===0?'sun':'', ds===todayStr()?'today':'', ds===S.calSel?'sel':'', inMonth?'':'out'].join(' ');
+    const cls=[wd===6&&!isHoli(ds)?'sat':'', wd===0||isHoli(ds)?'sun':'', ds===todayStr()?'today':'', ds===S.calSel?'sel':'', inMonth?'':'out'].join(' ');
     return `<div class="c ${cls}" ${inMonth?`data-act="calsel" data-d="${ds}"`:''}><span class="num">${dd.getDate()}</span>${lab&&inMonth?`<span class="plab ${done?'':'plan'}" style="${done?`background:${colorOf(l)}`:''}">${esc(lab)}</span>`:''}</div>`; };
   for(let i=lead;i>0;i--) h+=cell(ymd(new Date(y,mo-1,1-i)),false);
   for(let d=1; d<=days; d++) h+=cell(`${m}-${String(d).padStart(2,'0')}`,true);
@@ -617,9 +617,17 @@ function renderHistory(){
   $('#view').innerHTML = h;
 }
 
+// 대한민국 공휴일 (대체·임시공휴일 포함)
+const HOLI={
+ '2025-01-01':'신정','2025-01-27':'임시공휴일','2025-01-28':'설날 연휴','2025-01-29':'설날','2025-01-30':'설날 연휴','2025-03-01':'삼일절','2025-03-03':'대체공휴일','2025-05-05':'어린이날·부처님오신날','2025-05-06':'대체공휴일','2025-06-03':'대통령선거','2025-06-06':'현충일','2025-08-15':'광복절','2025-10-03':'개천절','2025-10-05':'추석 연휴','2025-10-06':'추석','2025-10-07':'추석 연휴','2025-10-08':'대체공휴일','2025-10-09':'한글날','2025-12-25':'성탄절',
+ '2026-01-01':'신정','2026-02-16':'설날 연휴','2026-02-17':'설날','2026-02-18':'설날 연휴','2026-03-01':'삼일절','2026-03-02':'대체공휴일','2026-05-01':'노동절','2026-05-05':'어린이날','2026-05-24':'부처님오신날','2026-05-25':'대체공휴일','2026-06-03':'지방선거','2026-06-06':'현충일','2026-07-17':'제헌절','2026-08-15':'광복절','2026-08-17':'대체공휴일','2026-09-24':'추석 연휴','2026-09-25':'추석','2026-09-26':'추석 연휴','2026-10-03':'개천절','2026-10-05':'대체공휴일','2026-10-09':'한글날','2026-12-25':'성탄절',
+ '2027-01-01':'신정','2027-02-06':'설날 연휴','2027-02-07':'설날','2027-02-08':'설날 연휴','2027-02-09':'대체공휴일','2027-03-01':'삼일절','2027-05-01':'노동절','2027-05-03':'대체공휴일','2027-05-05':'어린이날','2027-05-13':'부처님오신날','2027-06-06':'현충일','2027-07-17':'제헌절','2027-07-19':'대체공휴일','2027-08-15':'광복절','2027-08-16':'대체공휴일','2027-09-14':'추석 연휴','2027-09-15':'추석','2027-09-16':'추석 연휴','2027-10-03':'개천절','2027-10-04':'대체공휴일','2027-10-09':'한글날','2027-10-11':'대체공휴일','2027-12-25':'성탄절','2027-12-27':'대체공휴일',
+ '2028-01-01':'신정','2028-01-25':'설날 연휴','2028-01-26':'설날','2028-01-27':'설날 연휴','2028-03-01':'삼일절','2028-04-12':'국회의원선거','2028-05-01':'노동절','2028-05-02':'부처님오신날','2028-05-05':'어린이날','2028-06-06':'현충일','2028-07-17':'제헌절','2028-08-15':'광복절','2028-10-02':'추석 연휴','2028-10-03':'추석·개천절','2028-10-04':'추석 연휴','2028-10-05':'대체공휴일','2028-10-09':'한글날','2028-12-25':'성탄절'
+};
+const isHoli=d=>!!HOLI[d];
 function dayDetail(ds, l){
   const d=parse(ds);
-  let h=`<div class="sec-title">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</div><div class="card day">`;
+  let h=`<div class="sec-title">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})${HOLI[ds]?` <span style="color:#e5484d;font-weight:600">${HOLI[ds]}</span>`:''}</div><div class="card day">`;
   const exs = saved(l) ? l.exercises.filter(e=>e.sets.some(s=>s.done)) : [];
   const pending = l && !saved(l) && l.exercises.length>0;
   const push = l ? l.daily.push.filter(v=>v!=='') : [];
@@ -679,7 +687,7 @@ function dietStats(ws){
     rows.forEach((r,i)=>{ const cx=pl+cw*i+cw/2, dd=parse(r.d);
       if(r.out) g+=`<rect x="${cx-bw-1}" y="${y(r.out)}" width="${bw}" height="${H-pb-y(r.out)}" rx="3" fill="#c7d9ff"/>`;
       if(r.intake) g+=`<rect x="${cx+1}" y="${y(r.intake)}" width="${bw}" height="${H-pb-y(r.intake)}" rx="3" fill="${r.out&&r.intake>r.out?'#f59e0b':'#ff8fa3'}"/>`;
-      g+=`<text x="${cx}" y="${H-7}" text-anchor="middle" font-size="12" fill="${dd.getDay()===0?'#e5484d':dd.getDay()===6?'#2563eb':'#939aa6'}">${DOW[dd.getDay()]}</text>`; });
+      g+=`<text x="${cx}" y="${H-7}" text-anchor="middle" font-size="12" fill="${dd.getDay()===0||isHoli(r.d)?'#e5484d':dd.getDay()===6?'#2563eb':'#939aa6'}">${DOW[dd.getDay()]}</text>`; });
     g+=`<line x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}" stroke="#e2e6ec"/></svg>`;
     h+=g+`<div class="legend" style="margin:2px 0 10px"><i style="background:#c7d9ff"></i>총 소모 <i style="background:#ff8fa3"></i>먹은 칼로리 <i style="background:#f59e0b"></i>소모보다 많이 먹은 날</div>
     <div class="summary" style="margin-top:4px"><div><b>${avgIn?kc(avgIn):'-'}</b><span>평균 섭취</span></div><div><b>${avgOut?kc(avgOut):'-'}</b><span>평균 소모</span></div><div><b style="color:${net>0?'var(--warn)':'var(--ok)'}">${withOut.length?(net>0?'+':'−')+kc(Math.abs(net)):'-'}</b><span>주간 수지</span></div><div><b>${kc(exSum)}</b><span>운동 소모</span></div></div>
@@ -777,7 +785,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v99';
+const APP_VER='v100';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1216,7 +1224,7 @@ function dietWeek(date){
   const ws=weekStart(date), td=todayStr(); let h=`<div class="week">`;
   for(let i=0;i<7;i++){ const d=addDays(ws,i), dd=parse(d), l=S.local[d]||S.logs[d];
     const k=S.dsd[d]?dietKcal({diet:S.dsd[d]}):(l&&l.diet?dietKcal(l):0);
-    h+=`<button class="wd ${d===date?'sel':''} ${d===td?'today':''} ${dd.getDay()===6?'sat':dd.getDay()===0?'sun':''}" data-act="dtday" data-d="${d}">
+    h+=`<button class="wd ${d===date?'sel':''} ${d===td?'today':''} ${dd.getDay()===0||isHoli(d)?'sun':dd.getDay()===6?'sat':''}" data-act="dtday" data-d="${d}">
       <span class="w">${DOW[dd.getDay()]}</span><span class="n">${dd.getDate()}</span>
       <span class="lab kc">${k?kc(k):'&nbsp;'}</span></button>`; }
   return h+`</div>`;
