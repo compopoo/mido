@@ -203,7 +203,7 @@
   .runrow input{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 26px 9px 10px;text-align:center;font-family:"JetBrains Mono",monospace;outline:none}
   .runrow input:focus{border-color:var(--acc)}
   .pace{margin-top:8px;font-size:13px;color:var(--sub)} .pace b{color:var(--acc2);font-family:"JetBrains Mono",monospace;font-size:15px}
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;display:flex;align-items:center;justify-content:center;padding:24px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px}
   .mbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 18px 16px;width:100%;max-width:340px;text-align:center}
   .mbox b{font-size:17px;display:block} .mbox p{color:var(--sub);font-size:14px;line-height:1.6;margin:8px 0 14px;white-space:pre-line}
   .mbox .btn{padding:12px}
@@ -771,7 +771,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v94';
+const APP_VER='v95';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
