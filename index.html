@@ -684,13 +684,15 @@ function dietStats(ws){
   h+=`</div>`;
   // 체중
   const wts=allLogs().filter(l=>l.diet&&num(l.diet.wt)).map(l=>({d:l.date,v:num(l.diet.wt)}));
-  h+=`<div class="sec-title">체중 변화</div><div class="card">`;
+  h+=`<div class="sec-title">체중 · 기초대사량</div><div class="card">`;
   if(!wts.length) h+=`<div class="empty-note">식단 탭에서 체중을 넣으면 그래프가 생겨요</div>`;
   else { const recent=wts.slice(-14); const inWeek=wts.filter(w=>w.d>=ws&&w.d<=addDays(ws,6)); const before=wts.filter(w=>w.d<ws);
     const last=inWeek.length?inWeek[inWeek.length-1]:null, base=before.length?before[before.length-1]:(inWeek.length>1?inWeek[0]:null);
     const diff=last&&base?Math.round((last.v-base.v)*10)/10:null;
     h+=`<div class="summary" style="margin-bottom:10px"><div><b>${wts[wts.length-1].v}</b><span>최근 체중(kg)</span></div><div><b style="color:${diff==null?'inherit':diff>0?'var(--warn)':'var(--ok)'}">${diff==null?'-':(diff>0?'+':diff<0?'−':'')+Math.abs(diff)}</b><span>이번 주 변화</span></div><div><b>${(()=>{const t=Math.round((wts[wts.length-1].v-wts[0].v)*10)/10; return (t>0?'+':t<0?'−':'')+Math.abs(t);})()}</b><span>처음 대비</span></div></div>
     ${recent.length>=2?weightChart(recent):`<div class="muted" style="font-size:12.5px">체중 기록이 2번 이상 쌓이면 그래프가 생겨요</div>`}`; }
+  const hb=bmrHist();
+  if(hb.length) h+=`<div class="lbl" style="margin-top:14px">기초대사량 변경 기록</div><div style="font-size:13.5px;line-height:1.8">${hb.map(x=>`<span style="white-space:nowrap">${x.from==='0000-00-00'?'처음':x.from.slice(5).replace('-','/')} <b>${kc(num(x.v))}</b></span>`).join(' <span class="muted">→</span> ')}<span class="muted" style="font-size:12px"> kcal</span></div>`;
   return h+`</div>`;
 }
 function renderStats(){
@@ -771,7 +773,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v96';
+const APP_VER='v97';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1174,7 +1176,8 @@ S.dsd={}; S.dsb={};
 function draftDiet(date){ if(!S.dsd[date]) S.dsd[date]=JSON.parse(JSON.stringify(dietOf(viewLog(date)))); return S.dsd[date]; }
 function mealsOnly(d){ const o={}; MEALS.forEach(([k])=>{ o[k]=((d&&d[k])||[]).filter(x=>(x.n||'').trim()||num(x.k)).map(x=>({n:(x.n||'').trim(),k:String(x.k||''),q:(x.q&&num(x.q)!==1)?String(num(x.q)):''})); }); return o; }
 function dietDirty(date){ const d=S.dsd[date]; if(!d) return false; const l=getLog(date); return !sameV(mealsOnly(d),mealsOnly(l&&l.diet)); }
-function bodyDirty(date){ const b=S.dsb[date]; if(!b) return false; const l=getLog(date); return !sameV({bmr:(b.bmr||'').replace(/[^0-9]/g,''),wt:(b.wt||'').replace(/[^0-9.]/g,'')},{bmr:String(bmrFor(date)||''),wt:String((l&&l.diet&&l.diet.wt)||'')}); }
+function bmrOn(date){ const x=bmrHist().find(x=>x.from===date); return x?String(x.v):''; }
+function bodyDirty(date){ const b=S.dsb[date]; if(!b) return false; const l=getLog(date); return !sameV({bmr:(b.bmr||'').replace(/[^0-9]/g,''),wt:(b.wt||'').replace(/[^0-9.]/g,'')},{bmr:bmrOn(date),wt:String((l&&l.diet&&l.diet.wt)||'')}); }
 function markDiet(){ setBtn('saveDiet', dietDirty(S.date)); }
 function dietOf(l){ const d=(l&&l.diet)||{}; MEALS.forEach(([k])=>{ if(!Array.isArray(d[k])) d[k]=[]; }); return d; }
 function mealKcal(arr){ return arr.reduce((a,x)=>a+(num(x.k)||0),0); }
@@ -1216,7 +1219,7 @@ function dietWeek(date){
 }
 function renderDiet(){
   const date=S.date, l=viewLog(date), d=parse(date), dt=S.dsd[date]||dietOf(l), dirtyD=dietDirty(date);
-  const sb=S.dsb[date]||{bmr:String(bmrFor(date)||''), wt:String((l.diet&&l.diet.wt)||'')}, dirtyB=bodyDirty(date);
+  const sb=S.dsb[date]||{bmr:bmrOn(date), wt:String((l.diet&&l.diet.wt)||'')}, dirtyB=bodyDirty(date);
   let h=`<div class="datebar"><button class="icon" data-act="day" data-n="-1">‹</button>
     <div class="d">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</div>
     <button class="icon" data-act="day" data-n="1">›</button></div>${dietWeek(date)}`;
@@ -1252,8 +1255,7 @@ function renderDiet(){
   h+=`<div class="sec-title">기초대사량 · 체중</div><div class="card">
     <div class="pugrid g2"><div class="unit" data-u="kcal"><input inputmode="numeric" placeholder="기초대사량" value="${esc(sb.bmr)}" data-di="bmr"></div>
       <div class="unit" data-u="kg"><input inputmode="decimal" placeholder="체중" value="${esc(sb.wt)}" data-di="wt"></div></div>
-    <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.6">${hb.length?`기초대사량을 바꾸면 <b style="color:var(--text);font-weight:500">${d.getMonth()+1}월 ${d.getDate()}일부터</b> 새 값이 적용돼요.`:'인바디에 나온 기초대사량을 넣어 주세요.'} 체중은 운동 소모 칼로리 계산에 쓰여요.</div>
-    ${hb.length>1||(hb.length&&hb[0].from!=='0000-00-00')?`<div class="muted" style="font-size:12px;margin-top:4px;line-height:1.7">변경 기록: ${hb.map(x=>`${x.from==='0000-00-00'?'처음':x.from.slice(5).replace('-','/')} ${x.v}`).join(' → ')}</div>`:''}
+    <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.6">${hb.length||weightFor(date)?`비워 두면 최근 기록${[bmrFor(date)?`기초대사량 ${kc(bmrFor(date))}kcal`:'',weightFor(date)?`체중 ${weightFor(date)}kg`:''].filter(Boolean).length?` (${[bmrFor(date)?`${kc(bmrFor(date))}kcal`:'',weightFor(date)?`${weightFor(date)}kg`:''].filter(Boolean).join(' · ')})`:''}으로 계산해요. 새로 넣으면 ${d.getMonth()+1}월 ${d.getDate()}일부터 적용돼요.`:'인바디에 나온 기초대사량과 체중을 넣어 주세요.'}</div>
     <button class="btn ${dirtyB?'':'outline'}" id="saveBody" style="width:100%;padding:12px;margin-top:12px" data-act="dtbody">저장</button>
   </div>`;
   $('#view').innerHTML=h;
@@ -1315,7 +1317,10 @@ $('#view').addEventListener('click',ev=>{
   if(a==='dtday'){ S.date=t.dataset.d; render(); return; }
   if(a==='dtbody'){ const sb=S.dsb[S.date]; if(!sb){ savedPop(); return; }
     const b=(sb.bmr||'').replace(/[^0-9]/g,''), w=(sb.wt||'').replace(/[^0-9.]/g,'');
-    if(b && +b!==bmrFor(S.date)){ const P=profile(); const first=!bmrHist().length; const from=first?'0000-00-00':S.date; let h=bmrHist().filter(x=>x.from!==from); h.push({from,v:b}); h.sort((x,y)=>x.from<y.from?-1:1); saveProfile({...P, bmr:h[h.length-1].v, bmrHist:h}); }
+    if(b!==bmrOn(S.date)){ const P=profile(); let h=bmrHist();
+      if(b){ const from=!h.length?'0000-00-00':S.date; h=h.filter(x=>x.from!==from); h.push({from,v:b}); }
+      else h=h.filter(x=>x.from!==S.date);
+      h.sort((x,y)=>x.from<y.from?-1:1); saveProfile({...P, bmr:h.length?h[h.length-1].v:'', bmrHist:h}); }
     const l=ensureLog(S.date); l.diet=dietOf(l); l.diet.wt=w; touch(S.date); delete S.dsb[S.date]; render(); savedPop(); return; }
   else if(a==='dteditpf'){ S.editProfile=true; render(); }
   else if(a==='dtsave'){ const d=S.dsd[S.date]; if(!d){ savedPop(); return; } const l=ensureLog(S.date); const wt=l.diet&&l.diet.wt; l.diet=JSON.parse(JSON.stringify(d)); l.diet.wt=wt||''; MEALS.forEach(([k])=>{ l.diet[k]=l.diet[k].filter(x=>(x.n||'').trim()||num(x.k)); }); delete S.dsd[S.date]; touch(S.date); render(); savedPop(); }
@@ -1334,7 +1339,7 @@ $('#view').addEventListener('change',async ev=>{
 });
 $('#view').addEventListener('input',ev=>{
   const t=ev.target, k=t.dataset.di; if(!k) return;
-  if(k==='wt'||k==='bmr'){ const l=viewLog(S.date); if(!S.dsb[S.date]) S.dsb[S.date]={bmr:String(bmrFor(S.date)||''), wt:String((l.diet&&l.diet.wt)||'')}; S.dsb[S.date][k]=t.value; setBtn('saveBody', bodyDirty(S.date)); return; }
+  if(k==='wt'||k==='bmr'){ const l=viewLog(S.date); if(!S.dsb[S.date]) S.dsb[S.date]={bmr:bmrOn(S.date), wt:String((l.diet&&l.diet.wt)||'')}; S.dsb[S.date][k]=t.value; setBtn('saveBody', bodyDirty(S.date)); return; }
   const dd=draftDiet(S.date);
   const x=dd[t.dataset.m][+t.dataset.i];
   if(k==='fk'){ x.k=t.value.replace(/[^0-9]/g,''); x.u=x.k?String(num(x.k)/(num(x.q)||1)):''; markDiet(); updateKcalLive(); return; }
