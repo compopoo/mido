@@ -166,6 +166,7 @@
   .sugg button{width:100%;display:flex;justify-content:space-between;background:none;border:none;border-bottom:1px solid var(--line);padding:10px 12px;font-size:13.5px;cursor:pointer;text-align:left}
   .sugg button:last-child{border-bottom:none} .sugg b{font-family:"JetBrains Mono",monospace;color:var(--acc2);font-weight:500;font-size:12.5px}
   .addf{width:100%;margin-top:2px}
+  .addph{flex:none;width:76px;height:100px;border:2px dashed var(--line);border-radius:10px;background:transparent;color:var(--dim);font-size:30px;font-weight:300;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
   .thumbs{display:flex;gap:8px;margin-top:10px;overflow-x:auto} .thumbs img{width:76px;height:100px;object-fit:cover;border-radius:10px;cursor:pointer;border:1px solid var(--line)}
   .cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px} .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   .cmp figure,.pgrid figure{margin:0} .cmp img,.pgrid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;cursor:pointer;display:block}
@@ -500,9 +501,9 @@ function prevFor(name, before){
 function bodyPhotoCard(date){
   const ph=(S.photos||[]).filter(p=>p.date===date);
   return `<div class="sec-title">눈바디</div><div class="card">
-        <button class="btn sec" data-act="dtphoto" style="width:100%;padding:11px">+ 사진 추가</button>
     <input type="file" id="dtFile" accept="image/*" class="hidden">
-    ${ph.length?`<div class="thumbs">${ph.map(p=>`<img src="${p.data}" data-act="dtview" data-id="${p.id}">`).join('')}</div>`:`<div class="muted" style="font-size:12.5px;margin-top:10px">같은 장소·같은 자세로 찍으면 변화가 잘 보여요. 사진은 올리면 바로 저장돼요.</div>`}
+    <div class="thumbs" style="margin-top:0"><button class="addph" data-act="dtphoto" aria-label="사진 추가">+</button>${ph.map(p=>`<img src="${p.data}" data-act="dtview" data-id="${p.id}">`).join('')}</div>
+    ${ph.length?'':`<div class="muted" style="font-size:12.5px;margin-top:10px">같은 장소·같은 자세로 찍으면 변화가 잘 보여요.</div>`}
     <button class="ghost" style="width:100%;margin-top:12px" data-act="dtgallery">눈바디 모아보기 ${(S.photos||[]).length?`(${S.photos.length}장)`:''}</button>
   </div>`;
 }
@@ -770,7 +771,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v93';
+const APP_VER='v94';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
