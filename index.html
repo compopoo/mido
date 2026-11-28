@@ -139,6 +139,7 @@
   .gauge .fill{position:absolute;top:2px;bottom:2px;left:2px;border-radius:4px}
   .freq{font-size:11.5px;padding:2px 7px;border-radius:6px;margin-left:6px;font-weight:700}
   .freq.ok{background:#e3f6ea;color:var(--ok)} .freq.no{background:#fff3d6;color:var(--warn)}
+  .prow .pn{display:inline-block;min-width:2.3em}
   .legend{font-size:12px;color:var(--dim);margin-top:4px} .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 4px 0 8px;vertical-align:-1px} .legend i:first-child{margin-left:0}
   select.full{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;outline:none}
   .ai{white-space:pre-wrap;line-height:1.7;font-size:14px;color:var(--text);margin-top:10px}
@@ -698,7 +699,7 @@ function renderStats(){
   STAT_PARTS.forEach(p=>{
     const n=sets[p], f=days[p].size;
     const col = n>20 ? 'var(--warn)' : n>=10 ? 'var(--ok)' : 'var(--'+p+')';
-    h+=`<div class="prow"><div class="top"><span>${PARTS[p]}<span class="freq ${f>=2?'ok':'no'}">주 ${f}회</span></span><b style="color:${col}">${n}<span class="muted"> 세트</span></b></div>
+    h+=`<div class="prow"><div class="top"><span><span class="pn">${PARTS[p]}</span><span class="freq ${f>=2?'ok':'no'}">주 ${f}회</span></span><b style="color:${col}">${n}<span class="muted"> 세트</span></b></div>
       <div class="gauge"><div class="band" style="left:${10/MAX*100}%;width:${10/MAX*100}%"></div><div class="fill" style="width:calc(${Math.min(n,MAX)/MAX*100}% - 4px);background:${col}"></div></div></div>`;
   });
   h+=`<div class="legend">초록 띠가 주당 10~20세트 구간이에요. 푸시업·풀업 루틴은 세트 수에 넣지 않았어요.</div></div>
@@ -759,7 +760,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v90';
+const APP_VER='v91';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
