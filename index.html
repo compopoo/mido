@@ -26,6 +26,7 @@
   html[data-page=today]{--tc:#16a34a;--wave:#6fd39a;--line:#a3dcb8;--tint:#aee3c2} html[data-page=diet]{--tc:#e8456b;--wave:#ff8fa3;--line:#ffb3c0;--tint:#ffbfcb} html[data-page=history]{--tc:#2563eb;--wave:#7aa7ff;--line:#b0caff;--tint:#b9d0ff} html[data-page=stats]{--tc:#7c4dff;--wave:#a996ff;--line:#c6b8ff;--tint:#cfc3ff} html[data-page=ex]{--tc:#f08a1c;--wave:#ffb562;--line:#ffca88;--tint:#ffd49c}
   html,body{margin:0;background:var(--bg);forced-color-adjust:none;color:var(--text);font-family:"Noto Sans KR",system-ui,sans-serif;font-size:15px}
   button,input,select,textarea{font:inherit;color:inherit}
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent} input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
   ::placeholder{color:#9aa1ad;opacity:1} select option{background:#fff;color:#1b1f27}
   .updbar{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:40;max-width:516px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(20,30,50,.15);padding:10px 10px 10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px} .updbar .btn{padding:9px 14px}
   .splash{position:fixed;inset:0;z-index:100;background:#fff;display:none;transition:opacity .15s ease}
@@ -758,7 +759,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v89';
+const APP_VER='v90';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
