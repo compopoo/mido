@@ -760,7 +760,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v91';
+const APP_VER='v92';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1268,6 +1268,8 @@ function shrink(file){ return new Promise((res,rej)=>{ const u=URL.createObjectU
     c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg',0.8)); };
   img.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('img')); }; img.src=u; }); }
 
+// 위 줄이 최신, 각 줄은 왼쪽→오른쪽으로 시간순 (맨 아래 왼쪽이 가장 과거)
+function galleryOrder(ps){ const rows=[]; for(let e=ps.length;e>0;e-=3) rows.push(ps.slice(Math.max(0,e-3),e)); return rows.flat(); }
 function openGallery(){
   const ps=S.photos||[]; const wts=allLogs().filter(l=>num(l.diet&&l.diet.wt)).map(l=>({d:l.date,v:num(l.diet.wt)}));
   let h=`<div class="sheet-in tall"><div class="sheet-top"><b>눈바디 모아보기</b><button class="x" data-g="close">×</button></div>`;
@@ -1277,7 +1279,7 @@ function openGallery(){
   else {
     if(ps.length>=2){ const a=ps[0], b=ps[ps.length-1];
       h+=`<div class="lbl" style="margin-top:6px">처음 vs 최근</div><div class="cmp">${[a,b].map(p=>`<figure><img src="${p.data}" data-g="view" data-id="${p.id}"><figcaption>${p.date.slice(5).replace('-','/')}${weightFor(p.date)?` · ${weightFor(p.date)}kg`:''}</figcaption></figure>`).join('')}</div>`; }
-    h+=`<div class="lbl" style="margin-top:12px">전체 사진</div><div class="pgrid">${ps.slice().reverse().map(p=>`<figure><img src="${p.data}" data-g="view" data-id="${p.id}"><figcaption>${p.date.slice(5).replace('-','/')}</figcaption></figure>`).join('')}</div>`;
+    h+=`<div class="lbl" style="margin-top:12px">전체 사진</div><div class="pgrid">${galleryOrder(ps).map(p=>`<figure><img src="${p.data}" data-g="view" data-id="${p.id}"><figcaption>${p.date.slice(5).replace('-','/')}</figcaption></figure>`).join('')}</div>`;
   }
   h+=`</div>`;
   const sh=$('#sheet'); sh.innerHTML=h; sh.classList.remove('hidden'); document.body.style.overflow='hidden'; S.gallery=true;
