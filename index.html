@@ -521,7 +521,7 @@ function bodyPhotoCard(date){
   return `<div class="sec-title">눈바디</div><div class="card">
     <input type="file" id="dtFile" accept="image/*" class="hidden">
     <div class="thumbs" style="margin-top:0">${ph.map(p=>`<span class="ph lp"><img src="${p.data}" data-act="dtview" data-id="${p.id}"><button class="lpx" data-act="phdel" data-id="${p.id}" aria-label="삭제">×</button></span>`).join('')}<button class="addph" data-act="dtphoto" aria-label="사진 추가">+</button></div>
-    ${ph.length?'':`<div class="muted" style="font-size:12.5px;margin-top:10px">같은 장소·같은 자세로 찍으면 변화가 잘 보여요.</div>`}
+    <div class="muted" style="font-size:12.5px;margin-top:10px">🔒 눈바디 사진은 이 폰에만 저장돼서 나만 볼 수 있어요.</div>
     <button class="ghost" style="width:100%;margin-top:12px" data-act="dtgallery">눈바디 모아보기 ${(S.photos||[]).length?`(${S.photos.length}장)`:''}</button>
   </div>`;
 }
@@ -799,7 +799,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v107';
+const APP_VER='v108';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
