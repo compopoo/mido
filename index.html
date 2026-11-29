@@ -143,6 +143,13 @@
   .lp{position:relative} .lp.editing{background:var(--card2)} .ph{flex:none;display:block;border-radius:10px} .ph img{display:block}
   .lpx{display:none;position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:#e5484d;color:#fff;border:2px solid #fff;font-size:13px;font-weight:700;line-height:1;padding:0;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.2);z-index:2}
   .lp.editing .lpx{display:flex} .bmrchip.editing{padding:4px 14px 2px 6px} .ph.editing img{opacity:.85}
+  .gph{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px} .gph.one{grid-template-columns:1fr}
+  .gph figure{margin:0;position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .gph img{display:block;width:100%;height:170px;object-fit:contain;background:#fff} .gph.one img{height:230px;object-fit:cover}
+  .gph figcaption{font-size:12px;color:var(--sub);text-align:center;padding:4px 0 6px} .gph .gpadd{height:170px}
+  .gmusw{display:grid;gap:8px;margin-bottom:12px} .gmus{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 12px 8px 8px;background:#fff}
+  .gmus img{width:64px;height:76px;object-fit:contain;flex:none} .gmus-ph{width:8px;align-self:stretch;border-radius:4px;background:#ef4444;flex:none;opacity:.8} .gmt{font-size:14.5px;font-weight:600;line-height:1.45}
+  .gsteps{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff;margin-bottom:12px} .gsteps ul{margin:0;padding-left:18px;line-height:1.7;font-size:14px} .gsteps li{margin-bottom:2px}
   .gtop{display:flex;gap:12px;align-items:flex-start;margin:-4px 0 4px} .gtxt{flex:1;min-width:0}
   .gfig{flex:none;width:150px;height:150px;position:relative;border-radius:14px;overflow:hidden;background:#f3f5f8} .gfig img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
   .gpadd{width:100%;height:100%;border:2px dashed var(--line);border-radius:14px;background:transparent;color:var(--dim);font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px} .gpadd b{font-size:28px;font-weight:300;line-height:1}
@@ -791,7 +798,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v103';
+const APP_VER='v104';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -962,17 +969,32 @@ const GUIDE={
 };
 
 function partOfName(n){ const by=library(); return PART_ORDER.find(p=>by[p]&&[...by[p]].includes(n))||''; }
+// 직접 만든 그림이 있는 운동: 시작/종료 사진, 주요·보조 자극 부위, 운동법
+const GUIDE_X={
+ '벤치프레스':{ph:['img/bench_s.jpg','img/bench_e.jpg'],main:'대흉근 (가슴 중앙)',mainImg:'img/mus_chest.jpg',sub:'삼각근 전면, 삼두',steps:['어깨너비보다 살짝 넓게 바를 잡아요','가슴 중앙을 향해 바를 천천히 내려요','가슴의 힘으로 바를 밀어 올려요']},
+ '랫풀다운':{ph:['img/lat_s.jpg','img/lat_e.jpg'],main:'광배근 (등 넓이)',mainImg:'img/mus_back.jpg',sub:'승모근 중·하부, 능형근, 이두근',steps:['어깨너비보다 넓게 바를 잡아요','가슴을 열고 어깨를 내린 상태에서 바를 당겨요','날개뼈를 모은다는 느낌으로 광배근을 수축해요']},
+ '바벨 백스쿼트':{ph:['img/squat_s.jpg','img/squat_e.jpg'],main:'대퇴사두근 (허벅지 앞), 둔근 (엉덩이)',mainImg:'img/mus_legs.jpg',sub:'햄스트링 (허벅지 뒤), 종아리 근육',subImg:'img/mus_legs.jpg',steps:['발을 어깨너비로 벌리고 서요','엉덩이를 뒤로 빼며 무릎을 굽혀 앉아요','허벅지와 바닥이 평행이 되도록 내렸다가 일어나요']}
+};
+function musImg(txt,part){ if(/가슴|대흉/.test(txt)) return 'img/mus_chest.jpg'; if(/광배|등/.test(txt)) return 'img/mus_back.jpg'; if(/대퇴사두|둔근|햄스트링|내전근/.test(txt)) return 'img/mus_legs.jpg'; return ''; }
 function openGuide(n){
-  const G=GUIDE[n], p=partOfName(n), yt='https://www.youtube.com/results?search_query='+encodeURIComponent(n+' 자세');
-  let h=`<div class="sheet-in"><div class="sheet-top"><b>${esc(n)}</b><button class="x" data-g="close">×</button></div>`;
-  const gp=(S.gphotos||{})[n], gi='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(n+' 자세');
-  h+=`<div class="gtop"><div class="gtxt">${p?`<span class="tag" style="background:var(--${p})">${PARTS[p]}</span>`:''}
-    ${G?`<div class="lbl" style="margin-top:14px">주로 쓰는 근육</div><div style="font-size:15px;font-weight:600">${esc(G[0])}</div>`:''}</div>
-    <div class="gfig">${gp?`<img src="${gp.data}" data-gp="pick"><button class="gpdel" data-gp="del" aria-label="사진 지우기">×</button>`:`<button class="gpadd" data-gp="pick"><b>+</b>자세 사진 넣기</button>`}</div></div>`;
-  if(G){ h+=`<div class="lbl" style="margin-top:10px">자세 포인트</div><ol class="gpts">${G.slice(1).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`; }
-  else h+=`<div class="muted" style="margin-bottom:12px">직접 추가한 운동이라 자세 설명이 없어요.</div>`;
+  const G=GUIDE[n], X=GUIDE_X[n], p=partOfName(n), yt='https://www.youtube.com/results?search_query='+encodeURIComponent(n+' 자세');
+  const gi='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(n+' 자세'), gp=(S.gphotos||{})[n];
+  const parts=G?G[0].split(' · '):[];
+  const main=X?X.main:(parts[0]||''), sub=X?X.sub:parts.slice(1).join(', ');
+  const mainImg=X?X.mainImg:musImg(main,p), subImg=X?(X.subImg||''):musImg(sub,p);
+  const steps=X?X.steps:(G?G.slice(1):[]);
+  let h=`<div class="sheet-in"><div class="sheet-top"><b>${esc(n)}${p?` <span class="tag" style="background:var(--${p});vertical-align:3px">${PARTS[p]}</span>`:''}</b><button class="x" data-g="close">×</button></div>`;
+  // 사진
+  if(gp) h+=`<div class="gph one"><figure><img src="${gp.data}" data-gp="pick"><button class="gpdel" data-gp="del" aria-label="사진 지우기">×</button></figure></div>`;
+  else if(X) h+=`<div class="gph"><figure><img src="${X.ph[0]}" alt=""><figcaption><b>시작</b> (이완)</figcaption></figure><figure><img src="${X.ph[1]}" alt=""><figcaption><b>종료</b> (수축)</figcaption></figure></div>`;
+  else h+=`<div class="gph one"><button class="gpadd" data-gp="pick"><b>+</b>기구 들고 있는 자세 사진 넣기</button></div>`;
+  // 자극 부위
+  const blk=(t,txt,img)=>txt?`<div class="gmus">${img?`<img src="${img}" alt="">`:'<div class="gmus-ph"></div>'}<div><div class="lbl" style="margin:0 0 3px">${t}</div><div class="gmt">${esc(txt)}</div></div></div>`:'';
+  h+=`<div class="gmusw">${blk('주요 자극 부위',main,mainImg)}${blk('보조 자극 부위',sub,subImg)}</div>`;
+  if(steps.length) h+=`<div class="gsteps"><div class="lbl" style="margin:0 0 6px">운동법</div><ul>${steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  else h+=`<div class="muted" style="margin:10px 0">직접 추가한 운동이라 설명이 없어요.</div>`;
   h+=`<div class="gbtns"><a class="btn sec" href="${gi}" target="_blank" rel="noopener">🔍 사진으로 보기</a><a class="btn" href="${yt}" target="_blank" rel="noopener">▶ 영상으로 보기</a></div>
-    <div class="legend" style="margin-top:8px;text-align:center;line-height:1.6">구글 이미지·유튜브에서 "${esc(n)} 자세"를 찾아요.<br>마음에 드는 사진을 캡처해 위 칸에 넣어 두면 다음부터 바로 보여요.</div>
+    ${X&&!gp?`<button class="ghost" style="width:100%;margin-top:8px" data-gp="pick">내 사진으로 바꾸기</button>`:''}
     <input type="file" id="gpFile" accept="image/*" class="hidden"></div>`;
   const sh=$('#sheet'); sh.innerHTML=h; sh.classList.remove('hidden'); document.body.style.overflow='hidden'; S.gallery=true;
   const fi=$('#gpFile'); fi.onchange=async()=>{ const f=fi.files[0]; fi.value=''; if(!f) return;
