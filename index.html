@@ -261,6 +261,9 @@
   .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
   .sheet-in{background:#fff;border-top-left-radius:20px;border-top-right-radius:20px;width:100%;max-width:540px;max-height:86vh;display:flex;flex-direction:column;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
   .sheet-in>*{flex-shrink:0}
+  .sheet.top{align-items:flex-start}
+  .sheet-in.pk{height:calc(var(--vvh,100dvh) - 16px);max-height:none;margin-top:8px;border-radius:20px;padding-bottom:12px}
+  .sheet-in.pk .plist{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   .sheet-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:17px}
   .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card2);border-radius:10px;padding:3px;margin-bottom:10px}
   .seg button{background:none;border:none;padding:8px;border-radius:8px;color:var(--sub);cursor:pointer}
@@ -799,7 +802,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v109';
+const APP_VER='v110';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1005,7 +1008,7 @@ function openGuide(n){
   h+=`<div class="gbtns"><a class="btn sec" href="${gi}" target="_blank" rel="noopener">🔍 사진으로 보기</a><a class="btn" href="${yt}" target="_blank" rel="noopener">▶ 영상으로 보기</a></div>
     ${(X||EK[n]||EXT[n])&&!gp?`<button class="ghost" style="width:100%;margin-top:8px" data-gp="pick">내 사진으로 바꾸기</button>`:''}
     <input type="file" id="gpFile" accept="image/*" class="hidden"></div>`;
-  const sh=$('#sheet'); sh.innerHTML=h; sh.classList.remove('hidden'); document.body.style.overflow='hidden'; S.gallery=true;
+  const sh=$('#sheet'); sh.innerHTML=h; sh.classList.remove('top'); sh.classList.remove('hidden'); document.body.style.overflow='hidden'; S.gallery=true;
   const fi=$('#gpFile'); fi.onchange=async()=>{ const f=fi.files[0]; fi.value=''; if(!f) return;
     try{ const data=await shrink(f); await photoPut({id:'guide:'+n, kind:'guide', name:n, date:'', data, ts:Date.now()}); await loadPhotos(); openGuide(n); toastMsg('사진을 넣었어요'); }catch(e){ toastMsg('사진을 저장하지 못했어요'); } };
   sh.querySelectorAll('[data-gp]').forEach(b=>b.onclick=ev=>{ ev.stopPropagation();
@@ -1054,13 +1057,13 @@ function renderEditor(){
     ${E.ri==null?`<button class="btn sec" data-ed="close">취소</button>`:`<button class="btn sec" data-ed="del" style="color:var(--bad)">${E.armed?'정말 삭제':'삭제'}</button>`}
     <button class="btn" data-ed="save">저장</button></div></div>`;
   const sh=$('#sheet'); const keep = sh.querySelector('.sheet-in') ? sh.querySelector('.sheet-in').scrollTop : 0;
-  sh.innerHTML=h; sh.classList.remove('hidden'); document.body.style.overflow='hidden';
+  sh.innerHTML=h; sh.classList.remove('top'); sh.classList.remove('hidden'); document.body.style.overflow='hidden';
   sh.querySelector('.sheet-in').scrollTop=keep;
 }
 
 /* ---------- 오늘 운동 고르기 ---------- */
 function openPicker(){ S.picker={mode:'my', part:'all', sel:[]}; renderPicker(); }
-function closeSheet(){ S.picker=null; S.editor=null; S.gallery=false; $('#sheet').classList.add('hidden'); $('#sheet').innerHTML=''; document.body.style.overflow=''; }
+function closeSheet(){ S.picker=null; S.editor=null; S.gallery=false; $('#sheet').classList.remove('top'); $('#sheet').classList.add('hidden'); $('#sheet').innerHTML=''; document.body.style.overflow=''; }
 function allListHTML(P, already){
   const by=library(); let items=[]; PART_ORDER.forEach(p=>[...by[p]].forEach(n=>items.push([n,p])));
   if(P.part!=='all') items=items.filter(([,p])=>p===P.part);
@@ -1074,7 +1077,7 @@ function allListHTML(P, already){
 function renderPicker(){
   const P=S.picker; if(!P) return;
   const l=viewLog(S.date), already=new Set(l.exercises.map(e=>e.name));
-  let h=`<div class="sheet-in">
+  let h=`<div class="sheet-in pk">
     <div class="sheet-top"><b>운동 추가</b><button class="x" data-pk="close">×</button></div>
     <div class="seg seg3"><button class="${P.mode==='my'?'on':''}" data-pk="mode" data-v="my">내 운동</button><button class="${P.mode==='recent'?'on':''}" data-pk="mode" data-v="recent">최근 운동</button><button class="${P.mode==='all'?'on':''}" data-pk="mode" data-v="all">전체 운동</button></div>`;
   if(P.mode==='my'){
@@ -1096,7 +1099,7 @@ function renderPicker(){
     h+=`</div><button class="btn" style="width:100%;padding:13px;margin-top:10px" data-pk="add" ${P.sel.length?'':'disabled'}>${P.sel.length?`${P.sel.length}개 추가`:'운동을 골라 주세요'}</button>`;
   }
   h+=`</div>`;
-  const sh=$('#sheet'); sh.innerHTML=h; sh.classList.remove('hidden'); document.body.style.overflow='hidden';
+  const sh=$('#sheet'); sh.innerHTML=h; sh.classList.add('top'); sh.classList.remove('hidden'); document.body.style.overflow='hidden';
 }
 
 /* ---------- 타이머 ---------- */
@@ -1471,7 +1474,7 @@ function openGallery(){
     h+=`<div class="lbl" style="margin-top:12px">전체 사진</div><div class="pgrid">${galleryOrder(ps).map(p=>`<figure><img src="${p.data}" data-g="view" data-id="${p.id}"><figcaption>${p.date.slice(5).replace('-','/')}</figcaption></figure>`).join('')}</div>`;
   }
   h+=`</div>`;
-  const sh=$('#sheet'); sh.innerHTML=h; sh.classList.remove('hidden'); document.body.style.overflow='hidden'; S.gallery=true;
+  const sh=$('#sheet'); sh.innerHTML=h; sh.classList.remove('top'); sh.classList.remove('hidden'); document.body.style.overflow='hidden'; S.gallery=true;
 }
 function weightChart(pts){
   const W=480,H=150,pl=36,pr=10,pt=12,pb=22; const vs=pts.map(p=>p.v); const lo=Math.floor(Math.min(...vs)-1), hi=Math.ceil(Math.max(...vs)+1);
@@ -1566,6 +1569,8 @@ $('#view').addEventListener('pointerdown',e=>{ if(e.target.closest('.sugg')) e.p
   document.addEventListener('click',e=>{ if(fired){ fired=false; if(!e.target.closest('.lpx')){ e.preventDefault(); e.stopPropagation(); } } },true);
   document.addEventListener('contextmenu',e=>{ if(e.target.closest('.lp')) e.preventDefault(); });
 })();
+// 키보드가 올라와도 운동 추가 창이 보이는 영역 안에 있도록 높이 맞춤
+(function(){ const vv=window.visualViewport; if(!vv) return; const f=()=>document.documentElement.style.setProperty('--vvh',vv.height+'px'); vv.addEventListener('resize',f); f(); })();
 /* ---------- 시작 ---------- */
 try{ S.logs=JSON.parse(lsGet()||'{}')||{}; }catch(e){ S.logs={}; }
 try{ S.my=JSON.parse(localStorage.getItem('setlog.my')||'null'); }catch(e){ S.my=null; }
