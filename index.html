@@ -262,7 +262,7 @@
   .sheet-in{background:#fff;border-top-left-radius:20px;border-top-right-radius:20px;width:100%;max-width:540px;max-height:86vh;display:flex;flex-direction:column;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
   .sheet-in>*{flex-shrink:0}
   .sheet.top{align-items:flex-start}
-  .sheet-in.pk{height:calc(var(--vvh,100dvh) - 16px);max-height:none;margin-top:8px;border-radius:20px;padding-bottom:12px}
+  .sheet-in.pk{height:calc(var(--vvh,100dvh) - var(--pktop,8px) - 8px);max-height:none;margin-top:var(--pktop,8px);border-radius:20px;padding-bottom:12px}
   .sheet-in.pk .plist{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   .sheet-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:17px}
   .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card2);border-radius:10px;padding:3px;margin-bottom:10px}
@@ -802,7 +802,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v110';
+const APP_VER='v111';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1099,6 +1099,7 @@ function renderPicker(){
     h+=`</div><button class="btn" style="width:100%;padding:13px;margin-top:10px" data-pk="add" ${P.sel.length?'':'disabled'}>${P.sel.length?`${P.sel.length}개 추가`:'운동을 골라 주세요'}</button>`;
   }
   h+=`</div>`;
+  setPkTop();
   const sh=$('#sheet'); sh.innerHTML=h; sh.classList.add('top'); sh.classList.remove('hidden'); document.body.style.overflow='hidden';
 }
 
@@ -1570,7 +1571,10 @@ $('#view').addEventListener('pointerdown',e=>{ if(e.target.closest('.sugg')) e.p
   document.addEventListener('contextmenu',e=>{ if(e.target.closest('.lp')) e.preventDefault(); });
 })();
 // 키보드가 올라와도 운동 추가 창이 보이는 영역 안에 있도록 높이 맞춤
-(function(){ const vv=window.visualViewport; if(!vv) return; const f=()=>document.documentElement.style.setProperty('--vvh',vv.height+'px'); vv.addEventListener('resize',f); f(); })();
+function setPkTop(){ const hd=document.querySelector('header'); const vh=(window.visualViewport?visualViewport.height:innerHeight);
+  // 평소엔 악어 아래부터, 키보드가 올라와 공간이 좁으면 맨 위까지 써서 목록이 보이게
+  const t=(hd && vh>=560)? Math.round(hd.offsetTop+hd.offsetHeight) : 8; document.documentElement.style.setProperty('--pktop',t+'px'); }
+(function(){ const vv=window.visualViewport; if(!vv) return; const f=()=>{ document.documentElement.style.setProperty('--vvh',vv.height+'px'); setPkTop(); }; vv.addEventListener('resize',f); f(); })();
 /* ---------- 시작 ---------- */
 try{ S.logs=JSON.parse(lsGet()||'{}')||{}; }catch(e){ S.logs={}; }
 try{ S.my=JSON.parse(localStorage.getItem('setlog.my')||'null'); }catch(e){ S.my=null; }
