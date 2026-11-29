@@ -147,6 +147,7 @@
   .gph figure{margin:0;position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
   .gph img{display:block;width:100%;height:170px;object-fit:contain;background:#fff} .gph.one img{height:230px;object-fit:cover}
   .gph figcaption{font-size:12px;color:var(--sub);text-align:center;padding:4px 0 6px} .gph .gpadd{height:170px}
+  .credit{font-size:11px;color:var(--dim);text-align:right;margin:-8px 2px 10px} .credit a{color:inherit}
   .gmusw{display:grid;gap:8px;margin-bottom:12px} .gmus{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 12px 8px 8px;background:#fff}
   .gmus img{width:64px;height:76px;object-fit:contain;flex:none} .gmus-ph{width:8px;align-self:stretch;border-radius:4px;background:#ef4444;flex:none;opacity:.8} .gmt{font-size:14.5px;font-weight:600;line-height:1.45}
   .gsteps{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff;margin-bottom:12px} .gsteps ul{margin:0;padding-left:18px;line-height:1.7;font-size:14px} .gsteps li{margin-bottom:2px}
@@ -798,7 +799,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v104';
+const APP_VER='v105';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -975,6 +976,8 @@ const GUIDE_X={
  '랫풀다운':{ph:['img/lat_s.jpg','img/lat_e.jpg'],main:'광배근 (등 넓이)',mainImg:'img/mus_back.jpg',sub:'승모근 중·하부, 능형근, 이두근',steps:['어깨너비보다 넓게 바를 잡아요','가슴을 열고 어깨를 내린 상태에서 바를 당겨요','날개뼈를 모은다는 느낌으로 광배근을 수축해요']},
  '바벨 백스쿼트':{ph:['img/squat_s.jpg','img/squat_e.jpg'],main:'대퇴사두근 (허벅지 앞), 둔근 (엉덩이)',mainImg:'img/mus_legs.jpg',sub:'햄스트링 (허벅지 뒤), 종아리 근육',subImg:'img/mus_legs.jpg',steps:['발을 어깨너비로 벌리고 서요','엉덩이를 뒤로 빼며 무릎을 굽혀 앉아요','허벅지와 바닥이 평행이 되도록 내렸다가 일어나요']}
 };
+// Everkinetic 운동 그림 (CC BY-SA 4.0, Wikimedia Commons에도 공개)
+const EK={"벤치프레스": "bench-press", "인클라인 벤치프레스": "incline-bench-press", "디클라인 벤치프레스": "decline-barbell-bench-press", "덤벨 벤치프레스": "bench-press-dumbbell", "인클라인 덤벨 벤치프레스": "dumbbell-incline-bench-press", "덤벨 플라이": "dumbbell-flys", "인클라인 덤벨 플라이": "incline-dumbbell-flys", "체스트 프레스 머신": "machine-bench-press", "인클라인 벤치프레스 머신": "incline-chest-press", "디클라인 프레스 머신": "decline-chest-press", "체스트 플라이 머신": "butterfly-machine", "케이블 크로스오버": "cable-crossover", "딥스": "chest-dips", "푸시업": "push-ups", "풀업": "pull-ups", "친업": "chin-ups", "와이드 그립 풀업": "wide-grip-chin-up", "랫풀다운": "wide-grip-lat-pull-down", "바벨로우": "reverse-grips-bent-over-barbell-rows", "원암 덤벨 로우": "rear-deltoid-row-dumbbell", "시티드 케이블 로우": "seated-cable-rows", "티바 로우": "t-bar-rows", "케이블 암 풀다운": "straight-arm-push-down", "데드리프트": "barbell-dead-lifts", "하이퍼 백 익스텐션": "hyperextensions", "바벨 백스쿼트": "barbell-squat", "프론트 스쿼트": "front-squat-with-barbell", "고블릿 스쿼트": "squats-using-dumbbells", "덤벨 와이드 스쿼트": "pile-squat-with-dumbbell", "바벨 스모 스쿼트": "wide-stance-squat-with-barbell", "핵 스쿼트": "hack-squat-machine", "브이 스쿼트": "hack-squat-machine", "시시 스쿼트": "weighted-sissy-squat-with-weight-plate", "밴드 스쿼트": "squats-with-exercise-bands", "레그 프레스": "leg-press", "레그 익스텐션": "leg-extensions", "레그 컬": "lying-leg-curl-machine", "라잉 레그 컬": "lying-leg-curl-machine", "시티드 레그 컬": "seated-leg-curl", "런지": "dumbbell-lunges", "워킹 런지": "walking-lunges", "스플릿 런지": "rear-lunges-with-dumbbell", "스미스머신 런지": "barbell-lunges", "루마니안 데드리프트": "romanian-dead-lift", "스티프 데드리프트": "romanian-dead-lift", "힙 쓰러스트": "bridging", "힙 어브덕션 머신": "thigh-abductor", "카프 레이즈": "standing-calf-raises-using-machine", "바벨 카프 레이즈": "standing-barbell-calf-raise", "시티드 카프 레이즈 머신": "seated-calf-raise-with-barbell", "스미스머신 카프 레이즈": "standing-calf-raises-using-machine", "오버헤드 프레스": "barbell-shoulder-press", "숄더프레스": "dumbbell-shoulder-press", "비하인드 넥 프레스": "barbell-neck-press", "덤벨 프론트 레이즈": "front-dumbbell-raise", "케이블 프론트 레이즈": "front-cable-raises", "사이드 레터럴 레이즈": "lateral-dumbbell-raises", "리어델트": "lying-rear-lateral-raise", "리버스 펙덱 플라이": "seated-rear-lateral-cable-raise", "벤트오버 레터럴 레이즈": "bent-over-rear-deltoid-raise-with-head-on-bench", "케이블 푸시다운": "triceps-pushdown-with-cable", "오버헤드 익스텐션": "seated-triceps-press-with-dumbbell", "케이블 오버헤드 익스텐션": "low-triceps-extension-with-cable", "인클라인 오버헤드 익스텐션": "incline-triceps-extensions-with-dumbbell", "라잉 덤벨 익스텐션": "lying-triceps-extension-with-dumbbells", "스컬크러셔": "lying-triceps-press-with-barbell", "내로우 그립 벤치프레스": "close-grip-barbell-bench-press", "바벨컬": "bicep-curls-with-barbell", "덤벨컬": "biceps-curl-with-dumbbell", "해머컬": "bicep-hammer-curl-with-dumbbell", "프리처 컬": "preacher-curl-with-barbell", "케이블 로프 컬": "hammer-curls-with-rope-and-cable", "리버스 바벨컬": "biceps-curl-reverse-with-dumbbells", "크런치": "crunches", "레그레이즈": "flat-bench-leg-raises", "에어 바이시클": "air-bike", "AB 슬라이드": "ab-rollout-on-knees-with-barbell", "앱스 롤아웃": "ab-rollout-on-knees-with-barbell", "케이블 크런치": "seated-ab-crunch-with-cable"};
 function musImg(txt,part){ if(/가슴|대흉/.test(txt)) return 'img/mus_chest.jpg'; if(/광배|등/.test(txt)) return 'img/mus_back.jpg'; if(/대퇴사두|둔근|햄스트링|내전근/.test(txt)) return 'img/mus_legs.jpg'; return ''; }
 function openGuide(n){
   const G=GUIDE[n], X=GUIDE_X[n], p=partOfName(n), yt='https://www.youtube.com/results?search_query='+encodeURIComponent(n+' 자세');
@@ -987,6 +990,8 @@ function openGuide(n){
   // 사진
   if(gp) h+=`<div class="gph one"><figure><img src="${gp.data}" data-gp="pick"><button class="gpdel" data-gp="del" aria-label="사진 지우기">×</button></figure></div>`;
   else if(X) h+=`<div class="gph"><figure><img src="${X.ph[0]}" alt=""><figcaption><b>시작</b> (이완)</figcaption></figure><figure><img src="${X.ph[1]}" alt=""><figcaption><b>종료</b> (수축)</figcaption></figure></div>`;
+  else if(EK[n]) h+=`<div class="gph"><figure><img src="img/ek/${EK[n]}-1.png" alt="" loading="lazy"><figcaption>동작 ①</figcaption></figure><figure><img src="img/ek/${EK[n]}-2.png" alt="" loading="lazy"><figcaption>동작 ②</figcaption></figure></div>
+    <div class="credit">그림: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ko" target="_blank" rel="noopener">CC BY-SA 4.0</a></div>`;
   else h+=`<div class="gph one"><button class="gpadd" data-gp="pick"><b>+</b>기구 들고 있는 자세 사진 넣기</button></div>`;
   // 자극 부위
   const blk=(t,txt,img)=>txt?`<div class="gmus">${img?`<img src="${img}" alt="">`:'<div class="gmus-ph"></div>'}<div><div class="lbl" style="margin:0 0 3px">${t}</div><div class="gmt">${esc(txt)}</div></div></div>`:'';
@@ -994,7 +999,7 @@ function openGuide(n){
   if(steps.length) h+=`<div class="gsteps"><div class="lbl" style="margin:0 0 6px">운동법</div><ul>${steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
   else h+=`<div class="muted" style="margin:10px 0">직접 추가한 운동이라 설명이 없어요.</div>`;
   h+=`<div class="gbtns"><a class="btn sec" href="${gi}" target="_blank" rel="noopener">🔍 사진으로 보기</a><a class="btn" href="${yt}" target="_blank" rel="noopener">▶ 영상으로 보기</a></div>
-    ${X&&!gp?`<button class="ghost" style="width:100%;margin-top:8px" data-gp="pick">내 사진으로 바꾸기</button>`:''}
+    ${(X||EK[n])&&!gp?`<button class="ghost" style="width:100%;margin-top:8px" data-gp="pick">내 사진으로 바꾸기</button>`:''}
     <input type="file" id="gpFile" accept="image/*" class="hidden"></div>`;
   const sh=$('#sheet'); sh.innerHTML=h; sh.classList.remove('hidden'); document.body.style.overflow='hidden'; S.gallery=true;
   const fi=$('#gpFile'); fi.onchange=async()=>{ const f=fi.files[0]; fi.value=''; if(!f) return;
