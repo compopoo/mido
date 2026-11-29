@@ -143,6 +143,7 @@
   .lp{position:relative} .lp.editing{background:var(--card2)} .ph{flex:none;display:block;border-radius:10px} .ph img{display:block}
   .lpx{display:none;position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:#e5484d;color:#fff;border:2px solid #fff;font-size:13px;font-weight:700;line-height:1;padding:0;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.2);z-index:2}
   .lp.editing .lpx{display:flex} .bmrchip.editing{padding:4px 14px 2px 6px} .ph.editing img{opacity:.85}
+  .gtop{display:flex;gap:10px;align-items:flex-start;margin:-4px 0 4px} .gtxt{flex:1;min-width:0} .gfig{flex:none;width:170px;background:#f7f8fa;border-radius:14px;padding:4px} .gfig svg{display:block;width:100%;height:auto} .gdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ef4444;margin-right:6px;vertical-align:1px}
   .gpts{margin:0 0 14px;padding-left:20px;line-height:1.65;font-size:14.5px} .gpts li{margin-bottom:6px}
   .prow .pn{display:inline-block;min-width:2.3em}
   .legend{font-size:12px;color:var(--dim);margin-top:4px} .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 4px 0 8px;vertical-align:-1px} .legend i:first-child{margin-left:0}
@@ -786,7 +787,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v101';
+const APP_VER='v102';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -956,13 +957,161 @@ const GUIDE={
 '힙 에어플레인':['둔근 · 고관절 안정성','한 발로 서서 상체를 숙여요','골반을 바깥으로 열었다 닫아요','균형이 어려우면 벽을 짚어요']
 };
 
+// ---------- 운동 자세 그림 (직접 그린 단순 인체 + 타깃 근육 빨강) ----------
+// 포즈: 옆에서 본 관절 좌표. f=정면 방향 부호(근육 앞/뒤 표시용)
+const POSE={
+ bench:{f:1,H:[52,92],S:[68,98],E:[70,74],W:[70,50],P:[140,100],K:[170,104],A:[176,148],T:[188,150],eq:'bench'},
+ incline:{f:1,H:[58,72],S:[74,82],E:[74,58],W:[80,36],P:[132,114],K:[164,110],A:[170,150],T:[182,152],eq:'incline'},
+ fly:{f:1,H:[52,92],S:[68,98],E:[52,76],W:[66,56],P:[140,100],K:[170,104],A:[176,148],T:[188,150],eq:'bench',db:1},
+ seatpress:{f:1,H:[82,40],S:[86,58],E:[110,70],W:[134,62],P:[90,112],K:[128,114],A:[130,150],T:[142,152],eq:'seat'},
+ dip:{f:1,H:[108,34],S:[104,52],E:[86,74],W:[96,90],P:[104,106],K:[100,138],A:[112,152],T:[120,148],eq:'dip'},
+ pushup:{f:-1,H:[46,92],S:[60,98],E:[62,122],W:[62,148],P:[120,108],K:[158,118],A:[192,130],T:[196,148],eq:'none',down:1},
+ hang:{f:1,H:[110,46],S:[106,64],E:[90,40],W:[98,16],P:[104,116],K:[108,148],A:[104,166],T:[112,170],eq:'bar'},
+ pulldown:{f:1,H:[96,50],S:[92,68],E:[80,46],W:[86,20],P:[96,120],K:[130,120],A:[132,152],T:[144,154],eq:'pulldown'},
+ rowbent:{f:-1,H:[62,62],S:[76,72],E:[100,74],W:[104,98],P:[130,96],K:[126,124],A:[132,152],T:[144,154],eq:'barbell'},
+ rowone:{f:-1,H:[52,78],S:[66,84],E:[96,74],W:[94,100],P:[128,88],K:[132,120],A:[134,152],T:[146,154],eq:'benchlow',db:1},
+ rowseat:{f:-1,H:[132,50],S:[128,68],E:[104,80],W:[86,78],P:[132,118],K:[96,116],A:[70,126],T:[64,118],eq:'cable'},
+ hinge:{f:-1,H:[64,62],S:[78,70],E:[86,94],W:[92,118],P:[128,90],K:[122,122],A:[128,152],T:[140,154],eq:'barbell'},
+ squat:{f:-1,H:[96,46],S:[100,64],E:[86,60],W:[96,50],P:[130,112],K:[96,118],A:[112,152],T:[124,154],eq:'barback'},
+ lunge:{f:1,H:[104,30],S:[104,50],E:[96,74],W:[98,96],P:[104,100],K:[136,114],A:[138,152],T:[150,154],K2:[86,138],A2:[62,148],T2:[56,154],eq:'none',db:1},
+ legpress:{f:1,H:[56,106],S:[70,104],E:[84,118],W:[94,112],P:[118,118],K:[124,82],A:[160,72],T:[166,60],eq:'legpress'},
+ legext:{f:1,H:[86,40],S:[90,58],E:[96,84],W:[104,104],P:[96,112],K:[134,112],A:[172,106],T:[178,94],eq:'seat'},
+ legcurl:{f:1,H:[44,100],S:[60,104],E:[58,124],W:[44,128],P:[120,108],K:[160,110],A:[178,78],T:[190,72],eq:'flatbench',prone:1},
+ hipthrust:{f:1,H:[58,82],S:[74,92],E:[96,98],W:[108,94],P:[118,86],K:[150,90],A:[152,148],T:[164,150],eq:'benchlow2'},
+ calf:{f:1,H:[110,22],S:[110,42],E:[110,68],W:[112,92],P:[110,96],K:[110,124],A:[112,140],T:[126,154],eq:'step'},
+ ohp:{f:1,H:[108,40],S:[106,58],E:[96,36],W:[104,14],P:[106,108],K:[106,132],A:[108,152],T:[120,154],eq:'barhigh'},
+ lateral:{f:1,H:[108,30],S:[106,50],E:[134,50],W:[160,52],P:[106,100],K:[106,126],A:[108,152],T:[120,154],eq:'none',db:1},
+ front:{f:1,H:[104,30],S:[104,50],E:[130,48],W:[156,46],P:[104,100],K:[104,126],A:[106,152],T:[118,154],eq:'none',db:1},
+ reardelt:{f:-1,H:[64,64],S:[78,72],E:[86,46],W:[90,24],P:[128,92],K:[122,124],A:[128,152],T:[140,154],eq:'none',db:1},
+ facepull:{f:-1,H:[116,32],S:[114,52],E:[92,44],W:[100,32],P:[114,102],K:[114,128],A:[112,152],T:[100,154],eq:'cablehigh'},
+ curl:{f:1,H:[104,30],S:[104,50],E:[106,76],W:[128,60],P:[104,100],K:[104,126],A:[106,152],T:[118,154],eq:'none',db:1},
+ pushdown:{f:1,H:[96,30],S:[98,50],E:[104,76],W:[124,96],P:[100,100],K:[100,126],A:[102,152],T:[114,154],eq:'cablepd'},
+ ohext:{f:1,H:[104,32],S:[104,52],E:[110,22],W:[90,30],P:[104,102],K:[104,128],A:[106,152],T:[118,154],eq:'none',db:1,armback:1},
+ lyext:{f:1,H:[52,92],S:[68,98],E:[72,60],W:[52,70],P:[140,100],K:[170,104],A:[176,148],T:[188,150],eq:'bench',db:1},
+ kickback:{f:-1,H:[62,62],S:[76,72],E:[100,76],W:[126,72],P:[128,92],K:[122,124],A:[128,152],T:[140,154],eq:'none',db:1},
+ preacher:{f:1,H:[92,42],S:[94,62],E:[122,84],W:[128,60],P:[94,114],K:[130,114],A:[132,150],T:[144,152],eq:'preacher'},
+ crunch:{f:1,H:[70,104],S:[82,114],E:[68,104],W:[62,96],P:[124,138],K:[148,112],A:[176,138],T:[186,140],eq:'floor'},
+ legraise:{f:1,H:[64,130],S:[80,134],E:[100,140],W:[116,140],P:[136,136],K:[150,100],A:[156,64],T:[166,58],eq:'floor'},
+ hangraise:{f:1,H:[100,44],S:[100,64],E:[96,40],W:[100,16],P:[102,114],K:[134,110],A:[164,104],T:[170,92],eq:'bar'},
+ rollout:{f:-1,H:[64,96],S:[76,106],E:[54,124],W:[36,140],P:[128,118],K:[134,148],A:[170,150],T:[176,142],eq:'wheel'},
+ wrist:{f:1,H:[92,40],S:[94,60],E:[110,96],W:[134,94],P:[96,112],K:[132,112],A:[134,150],T:[146,152],eq:'seat',wrist:1},
+ hyper:{f:-1,H:[52,62],S:[66,70],E:[60,54],W:[54,46],P:[116,92],K:[140,118],A:[162,142],T:[166,154],eq:'hyper'},
+ run:{f:1,H:[110,26],S:[108,46],E:[92,64],W:[110,76],E2:[124,60],W2:[132,44],P:[104,96],K:[128,112],A:[120,140],T:[132,142],K2:[94,124],A2:[74,140],T2:[70,150],eq:'none'},
+ stair:{f:1,H:[110,26],S:[108,46],E:[118,68],W:[134,70],P:[106,96],K:[130,104],A:[128,128],T:[140,130],K2:[106,128],A2:[104,152],T2:[116,154],eq:'stairs'},
+ stretch:{f:1,H:[132,58],S:[124,74],E:[116,100],W:[112,124],P:[96,108],K:[130,124],A:[132,150],T:[144,152],K2:[72,140],A2:[40,148],T2:[34,154],eq:'floor'},
+ kneelhip:{f:-1,H:[56,92],S:[70,98],E:[70,124],W:[70,148],P:[118,100],K:[122,148],A:[150,150],T:[154,144],K2:[152,82],A2:[160,58],T2:[168,54],eq:'floor'},
+ abduct:{f:1,H:[90,40],S:[92,60],E:[100,84],W:[112,94],P:[96,112],K:[134,112],A:[136,148],T:[148,150],eq:'seat'}
+};
+// 근육 표시 위치: [부위(seg), 앞(1)/뒤(-1)/전체(0), 시작비율, 끝비율]
+const MUSCLE={
+ chest:['torso',1,.55,1], back:['torso',-1,.45,1], lowback:['torso',-1,0,.5], abs:['torso',1,.05,.55],
+ bi:['uarm',1,0,1], tri:['uarm',-1,0,1], forearm:['farm',0,0,1], quad:['thigh',1,0,1], ham:['thigh',-1,0,1],
+ adduct:['thigh',0,.2,.9], calf:['shin',-1,.1,.8]
+};
+// 어깨·둔근은 동그라미
+function figSVG(key, targets){
+  const P=POSE[key]; if(!P) return '';
+  const f=P.f, BODY='#d5d9e0', EDGE='#a7aeba', RED='#ef4444', EQ='#5b6472';
+  const L=(a,b,w,c,op)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${op?` opacity="${op}"`:''}/>`;
+  const seg=(a,b,w)=>L(a,b,w+3,EDGE)+L(a,b,w,BODY);
+  const segs={torso:[P.P,P.S,22],uarm:[P.E,P.S,11],farm:[P.W,P.E,9],thigh:[P.K,P.P,15],shin:[P.A,P.K,11]};
+  const sideSign={torso:f, uarm:(P.armback?-1:1)*f, farm:f, thigh:f*(P.prone?-1:1), shin:f*(P.prone?-1:1)};
+  const muscle=(name)=>{ const m=MUSCLE[name]; if(!m) return '';
+    const [sk,side,t0,t1]=m, [a,b,w]=segs[sk];
+    const dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy)||1, nx=-dy/len, ny=dx/len;
+    const off=side? side*sideSign[sk]*w*0.28:0, ww=side? w*0.5 : w*0.72;
+    const p0=[a[0]+dx*t0+nx*off, a[1]+dy*t0+ny*off], p1=[a[0]+dx*t1+nx*off, a[1]+dy*t1+ny*off];
+    return L(p0,p1,ww,RED,.92); };
+  const dot=(p,r)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${RED}" opacity=".9"/>`;
+  let g='';
+  // 장비
+  const plate=(x,y)=>`<rect x="${x-3}" y="${y-13}" width="6" height="26" rx="2" fill="${EQ}"/>`;
+  const dbell=(p)=>`<rect x="${p[0]-9}" y="${p[1]-3}" width="18" height="6" rx="3" fill="${EQ}"/>`;
+  const e=P.eq;
+  if(e==='bench'||e==='fly') g+=`<rect x="44" y="108" width="120" height="8" rx="3" fill="#9aa1ad"/><rect x="60" y="116" width="6" height="36" fill="#9aa1ad"/><rect x="140" y="116" width="6" height="36" fill="#9aa1ad"/>`;
+  if(e==='incline') g+=`<path d="M60 92 L124 124" stroke="#9aa1ad" stroke-width="8" stroke-linecap="round"/><path d="M118 124 h40" stroke="#9aa1ad" stroke-width="8" stroke-linecap="round"/><rect x="128" y="126" width="6" height="26" fill="#9aa1ad"/>`;
+  if(e==='flatbench') g+=`<rect x="34" y="116" width="130" height="8" rx="3" fill="#9aa1ad"/><rect x="50" y="124" width="6" height="28" fill="#9aa1ad"/><rect x="140" y="124" width="6" height="28" fill="#9aa1ad"/>`;
+  if(e==='benchlow') g+=`<rect x="40" y="104" width="70" height="8" rx="3" fill="#9aa1ad"/><rect x="50" y="112" width="6" height="40" fill="#9aa1ad"/>`;
+  if(e==='benchlow2') g+=`<rect x="30" y="100" width="56" height="8" rx="3" fill="#9aa1ad"/><rect x="50" y="108" width="6" height="44" fill="#9aa1ad"/>`;
+  if(e==='seat'||e==='preacher'||e==='pulldown') g+=`<rect x="76" y="120" width="56" height="8" rx="3" fill="#9aa1ad"/><rect x="100" y="128" width="6" height="24" fill="#9aa1ad"/>`+(e==='seat'&&key!=='legext'&&key!=='wrist'&&key!=='abduct'?`<rect x="70" y="40" width="8" height="84" rx="3" fill="#9aa1ad"/>`:'');
+  if(e==='preacher') g+=`<path d="M106 78 L136 98" stroke="#9aa1ad" stroke-width="8" stroke-linecap="round"/>`;
+  if(e==='dip') g+=`<rect x="80" y="90" width="40" height="5" rx="2" fill="${EQ}"/><rect x="114" y="92" width="5" height="60" fill="${EQ}"/>`;
+  if(e==='bar') g+=`<rect x="60" y="12" width="90" height="5" rx="2" fill="${EQ}"/>`;
+  if(e==='pulldown') g+=`<rect x="58" y="16" width="60" height="5" rx="2" fill="${EQ}"/><line x1="88" y1="18" x2="88" y2="2" stroke="${EQ}" stroke-width="2"/>`;
+  if(e==='barbell') g+=`<circle cx="${P.W[0]}" cy="${P.W[1]}" r="14" fill="none" stroke="${EQ}" stroke-width="5"/>`;
+  if(e==='barback') g+=`<circle cx="${P.S[0]-6}" cy="${P.S[1]-6}" r="14" fill="none" stroke="${EQ}" stroke-width="5"/>`;
+  if(e==='barhigh') g+=`<circle cx="${P.W[0]}" cy="${P.W[1]}" r="14" fill="none" stroke="${EQ}" stroke-width="5"/>`;
+  if(e==='cable') g+=`<rect x="34" y="40" width="8" height="112" fill="#9aa1ad"/><line x1="40" y1="80" x2="${P.W[0]}" y2="${P.W[1]}" stroke="${EQ}" stroke-width="2"/><rect x="120" y="120" width="40" height="8" rx="3" fill="#9aa1ad"/><rect x="66" y="112" width="8" height="18" rx="2" fill="#9aa1ad"/>`;
+  if(e==='cablehigh') g+=`<rect x="40" y="10" width="8" height="142" fill="#9aa1ad"/><line x1="46" y1="34" x2="${P.W[0]}" y2="${P.W[1]}" stroke="${EQ}" stroke-width="2"/>`;
+  if(e==='cablepd') g+=`<rect x="150" y="8" width="8" height="144" fill="#9aa1ad"/><line x1="152" y1="14" x2="${P.W[0]}" y2="${P.W[1]}" stroke="${EQ}" stroke-width="2"/>`;
+  if(e==='legpress') g+=`<path d="M70 120 L130 126" stroke="#9aa1ad" stroke-width="8" stroke-linecap="round"/><path d="M60 100 L74 122" stroke="#9aa1ad" stroke-width="8" stroke-linecap="round"/><rect x="156" y="46" width="8" height="40" rx="2" transform="rotate(25 160 66)" fill="${EQ}"/><line x1="160" y1="66" x2="196" y2="20" stroke="#9aa1ad" stroke-width="5"/>`;
+  if(e==='step') g+=`<rect x="112" y="152" width="30" height="8" fill="#9aa1ad"/>`;
+  if(e==='wheel') g+=`<circle cx="${P.W[0]}" cy="${P.W[1]+4}" r="9" fill="none" stroke="${EQ}" stroke-width="5"/>`;
+  if(e==='hyper') g+=`<path d="M100 96 L170 150" stroke="#9aa1ad" stroke-width="8" stroke-linecap="round"/><rect x="120" y="112" width="6" height="42" fill="#9aa1ad"/>`;
+  if(e==='stairs') g+=`<path d="M110 156 h20 v-26 h20 v-26 h20" fill="none" stroke="#9aa1ad" stroke-width="6" stroke-linejoin="round"/>`;
+  // 바닥
+  g+=`<line x1="20" y1="158" x2="200" y2="158" stroke="#e2e6ec" stroke-width="2"/>`;
+  // 뒤쪽 팔다리 (옅게)
+  const back=[];
+  if(P.K2) back.push(seg(P.P,P.K2,14),seg(P.K2,P.A2,10),seg(P.A2,P.T2,6));
+  if(P.E2) back.push(seg(P.S,P.E2,10),seg(P.E2,P.W2,8));
+  g+=`<g opacity=".55">${back.join('')}</g>`;
+  // 몸
+  g+=seg(P.P,P.K,15)+seg(P.K,P.A,11)+seg(P.A,P.T,7)+seg(P.P,P.S,22);
+  g+=`<circle cx="${P.H[0]}" cy="${P.H[1]}" r="12" fill="${BODY}" stroke="${EDGE}" stroke-width="1.5"/>`+L(P.H,P.S,8,BODY);
+  // 근육(몸통·다리)
+  const T=new Set(targets||[]);
+  ['chest','back','lowback','abs','quad','ham','adduct','calf'].forEach(m=>{ if(T.has(m)) g+=muscle(m); });
+  if(T.has('glute')) { const dx=P.S[0]-P.P[0], dy=P.S[1]-P.P[1], len=Math.hypot(dx,dy), nx=-dy/len, ny=dx/len; g+=dot([P.P[0]-nx*f*7, P.P[1]-ny*f*7],9); }
+  // 팔
+  g+=seg(P.S,P.E,11)+seg(P.E,P.W,9);
+  ['bi','tri','forearm'].forEach(m=>{ if(T.has(m)) g+=muscle(m); });
+  if(T.has('shoulder')) g+=dot(P.S,8);
+  if(T.has('lat')) g+=muscle('back');
+  if(P.db) g+=dbell(P.W);
+  if(P.db && key==='lunge') g+='';
+  return `<svg viewBox="20 0 190 162" class="figsvg">${g}</svg>`;
+}
+// 운동 → [포즈, 타깃 근육]
+const FIG={
+ '벤치프레스':['bench',['chest','tri','shoulder']],'인클라인 벤치프레스':['incline',['chest','shoulder','tri']],'디클라인 벤치프레스':['bench',['chest','tri']],
+ '덤벨 벤치프레스':['bench',['chest','tri','shoulder']],'인클라인 덤벨 벤치프레스':['incline',['chest','shoulder']],'덤벨 플라이':['fly',['chest']],'인클라인 덤벨 플라이':['fly',['chest']],
+ '체스트 프레스 머신':['seatpress',['chest','tri']],'인클라인 벤치프레스 머신':['seatpress',['chest','shoulder']],'디클라인 프레스 머신':['seatpress',['chest','tri']],'체스트 플라이 머신':['seatpress',['chest']],
+ '케이블 크로스오버':['seatpress',['chest']],'딥스':['dip',['chest','tri']],'푸시업':['pushup',['chest','tri','abs']],
+ '풀업':['hang',['lat','bi']],'친업':['hang',['lat','bi']],'와이드 그립 풀업':['hang',['lat']],'랫풀다운':['pulldown',['lat','bi']],
+ '바벨로우':['rowbent',['back','bi']],'원암 덤벨 로우':['rowone',['back','bi']],'시티드 케이블 로우':['rowseat',['back','bi']],'티바 로우':['rowbent',['back']],
+ '케이블 암 풀다운':['pulldown',['lat']],'데드리프트':['hinge',['ham','glute','lowback']],'하이퍼 백 익스텐션':['hyper',['lowback','glute','ham']],
+ '바벨 백스쿼트':['squat',['quad','glute']],'프론트 스쿼트':['squat',['quad']],'고블릿 스쿼트':['squat',['quad','glute']],'덤벨 와이드 스쿼트':['squat',['adduct','glute']],
+ '바벨 스모 스쿼트':['squat',['adduct','glute']],'핵 스쿼트':['squat',['quad']],'브이 스쿼트':['squat',['quad','glute']],'시시 스쿼트':['squat',['quad']],'밴드 스쿼트':['squat',['glute','quad']],
+ '레그 프레스':['legpress',['quad','glute']],'레그 익스텐션':['legext',['quad']],'레그 컬':['legcurl',['ham']],'라잉 레그 컬':['legcurl',['ham']],'시티드 레그 컬':['legext',['ham']],
+ '런지':['lunge',['quad','glute']],'워킹 런지':['lunge',['quad','glute']],'스플릿 런지':['lunge',['quad','glute']],'런지 니킥':['lunge',['quad','glute','abs']],'스미스머신 런지':['lunge',['quad','glute']],
+ '덤벨 불가리안 스플릿 스쿼트':['lunge',['quad','glute']],'루마니안 데드리프트':['hinge',['ham','glute']],'스티프 데드리프트':['hinge',['ham']],'스모 데드리프트':['hinge',['glute','adduct','ham']],
+ '덤벨 원레그 데드리프트':['hinge',['ham','glute']],'힙 쓰러스트':['hipthrust',['glute','ham']],'힙 어브덕션 머신':['abduct',['glute']],'불스스':['lunge',['quad','glute']],
+ '카프 레이즈':['calf',['calf']],'바벨 카프 레이즈':['calf',['calf']],'시티드 카프 레이즈 머신':['legext',['calf']],'스미스머신 카프 레이즈':['calf',['calf']],'원레그 카프 레이즈':['calf',['calf']],
+ '오버헤드 프레스':['ohp',['shoulder','tri']],'숄더프레스':['ohp',['shoulder','tri']],'비하인드 넥 프레스':['ohp',['shoulder']],'덤벨 프론트 레이즈':['front',['shoulder']],
+ '케이블 프론트 레이즈':['front',['shoulder']],'사이드 레터럴 레이즈':['lateral',['shoulder']],'케이블 레터럴 레이즈':['lateral',['shoulder']],'머신 사이드 레이즈':['lateral',['shoulder']],
+ '리어델트':['reardelt',['shoulder']],'리버스 펙덱 플라이':['reardelt',['shoulder']],'벤트오버 레터럴 레이즈':['reardelt',['shoulder']],'페이스 풀':['facepull',['shoulder']],
+ '케이블 푸시다운':['pushdown',['tri']],'오버헤드 익스텐션':['ohext',['tri']],'케이블 오버헤드 익스텐션':['ohext',['tri']],'인클라인 오버헤드 익스텐션':['ohext',['tri']],
+ '라잉 덤벨 익스텐션':['lyext',['tri']],'스컬크러셔':['lyext',['tri']],'내로우 그립 벤치프레스':['bench',['tri','chest']],'덤벨 킥백':['kickback',['tri']],
+ '바벨컬':['curl',['bi']],'덤벨컬':['curl',['bi']],'인클라인 덤벨컬':['curl',['bi']],'해머컬':['curl',['bi','forearm']],'프리처 컬':['preacher',['bi']],'인클라인 해머컬':['curl',['bi','forearm']],
+ '케이블 로프 컬':['curl',['bi','forearm']],'더블 플레이트 컬':['curl',['forearm','bi']],'리버스 바벨컬':['curl',['forearm','bi']],'탑 하프 컬':['curl',['bi']],
+ '바벨 리스트 컬':['wrist',['forearm']],'바벨 리버스 리스트 컬':['wrist',['forearm']],'덤벨 리스트 컬':['wrist',['forearm']],'리스트 롤러':['front',['forearm']],
+ '크런치':['crunch',['abs']],'디클라인 크런치':['crunch',['abs']],'사이드 크런치':['crunch',['abs']],'레그레이즈':['legraise',['abs']],'행잉 레그레이즈':['hangraise',['abs']],
+ '에어 바이시클':['crunch',['abs']],'AB 슬라이드':['rollout',['abs']],'케이블 크런치':['rollout',['abs']],'앱스 롤아웃':['rollout',['abs']],
+ '천국의 계단':['stair',['quad','glute','calf']],'인터벌 러닝':['run',['quad','ham','calf']],
+ '무릎 안 힙로테이션':['stretch',['glute']],'개구리 스트레칭':['kneelhip',['adduct']],'세계최고 스트레칭':['stretch',['ham','glute']],'햄스트링 스트레칭':['hinge',['ham']],
+ '덩키킥(+옆)':['kneelhip',['glute']],'힙 에어플레인':['hinge',['glute']]
+};
+
 function partOfName(n){ const by=library(); return PART_ORDER.find(p=>by[p]&&[...by[p]].includes(n))||''; }
 function openGuide(n){
   const G=GUIDE[n], p=partOfName(n), yt='https://www.youtube.com/results?search_query='+encodeURIComponent(n+' 자세');
   let h=`<div class="sheet-in"><div class="sheet-top"><b>${esc(n)}</b><button class="x" data-g="close">×</button></div>`;
-  if(p) h+=`<div style="margin:-4px 0 12px"><span class="tag" style="background:var(--${p})">${PARTS[p]}</span></div>`;
-  if(G){ h+=`<div class="lbl">주로 쓰는 근육</div><div style="font-size:15px;font-weight:600;margin-bottom:14px">${esc(G[0])}</div>
-    <div class="lbl">자세 포인트</div><ol class="gpts">${G.slice(1).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`; }
+  const F=FIG[n], fig=F?figSVG(F[0],F[1]):'';
+  h+=`<div class="gtop"><div class="gtxt">${p?`<span class="tag" style="background:var(--${p})">${PARTS[p]}</span>`:''}
+    ${G?`<div class="lbl" style="margin-top:14px">주로 쓰는 근육</div><div style="font-size:15px;font-weight:600"><span class="gdot"></span>${esc(G[0])}</div>`:''}</div>
+    ${fig?`<div class="gfig">${fig}</div>`:''}</div>`;
+  if(G){ h+=`<div class="lbl" style="margin-top:10px">자세 포인트</div><ol class="gpts">${G.slice(1).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`; }
   else h+=`<div class="muted" style="margin-bottom:12px">직접 추가한 운동이라 자세 설명이 없어요.</div>`;
   h+=`<a class="btn" href="${yt}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;padding:13px;margin-top:6px;box-sizing:border-box">▶ 영상으로 자세 보기</a>
     <div class="legend" style="margin-top:8px;text-align:center">유튜브에서 "${esc(n)} 자세"를 검색해요</div></div>`;
