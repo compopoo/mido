@@ -179,6 +179,8 @@
   .meal .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px} .meal .mhead b{font-size:15px} .meal .mhead span{font-family:"JetBrains Mono",monospace;font-size:13px}
   .frow{display:grid;grid-template-columns:1fr 76px 84px 24px;gap:6px;align-items:center;margin-bottom:6px}
   .frow input{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;outline:none;font-size:14px}
+  .frow .uq .ut{position:absolute;right:3px;top:50%;transform:translateY(-50%);min-width:24px;height:26px;padding:0 5px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--tc,var(--acc));font-size:11.5px;font-weight:700;cursor:pointer}
+  .frow .uq input.fq{padding-right:34px!important}
   .frow .unit input.fq{padding-right:28px;padding-left:6px} .frow input:focus{border-color:var(--acc)} .frow .unit{position:relative} .frow .unit input{padding-right:34px;text-align:right;font-family:"JetBrains Mono",monospace}
   .frow .unit:after{content:attr(data-u);position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--dim);pointer-events:none}
   .sugg{background:var(--card2);border:1px solid var(--line);border-radius:10px;margin:-2px 0 8px;overflow:hidden}
@@ -804,7 +806,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v122';
+const APP_VER='v123';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1482,7 +1484,7 @@ function bmrHist(){ const P=profile(); let h=Array.isArray(P.bmrHist)?P.bmrHist.
 function bmrFor(date){ const h=bmrHist(); if(!h.length) return 0; let v=h[0].v; h.forEach(x=>{ if(x.from<=date) v=x.v; }); return num(v)||0; }
 S.dsd={}; S.dsb={};
 function draftDiet(date){ if(!S.dsd[date]) S.dsd[date]=JSON.parse(JSON.stringify(dietOf(viewLog(date)))); return S.dsd[date]; }
-function mealsOnly(d){ const o={}; MEALS.forEach(([k])=>{ o[k]=((d&&d[k])||[]).filter(x=>(x.n||'').trim()||num(x.k)).map(x=>({n:(x.n||'').trim(),k:String(x.k||''),q:(x.q&&(num(x.q)!==1||isWt(x.t)))?String(num(x.q)):'',t:isWt(x.t)?x.t:''})); }); return o; }
+function mealsOnly(d){ const o={}; MEALS.forEach(([k])=>{ o[k]=((d&&d[k])||[]).filter(x=>(x.n||'').trim()||num(x.k)).map(x=>({n:(x.n||'').trim(),k:String(x.k||''),q:(x.q&&(num(x.q)!==1||isWt(x.t)))?String(num(x.q)):'',t:x.t||''})); }); return o; }
 function dietDirty(date){ const d=S.dsd[date]; if(!d) return false; const l=getLog(date); return !sameV(mealsOnly(d),mealsOnly(l&&l.diet)); }
 function bmrOn(date){ const x=bmrHist().find(x=>x.from===date); return x?String(x.v):''; }
 function bodyDirty(date){ const b=S.dsb[date]; if(!b) return false; const l=getLog(date); return !sameV({bmr:(b.bmr||'').replace(/[^0-9]/g,''),wt:(b.wt||'').replace(/[^0-9.]/g,'')},{bmr:bmrOn(date),wt:String((l&&l.diet&&l.diet.wt)||'')}); }
@@ -1551,7 +1553,7 @@ function renderDiet(){
   MEALS.forEach(([k,name])=>{ const arr=dt[k];
     h+=`<div class="card meal"><div class="mhead"><b>${name}</b><span class="muted">${mealKcal(arr)?kc(mealKcal(arr))+' kcal':''}</span></div>`;
     arr.forEach((x,i)=>{ h+=`<div class="frow"><input class="fn" value="${esc(x.n||'')}" placeholder="음식" data-di="fn" data-m="${k}" data-i="${i}" autocomplete="off">
-      <div class="unit" data-u="${esc(x.t||'개')}"><input class="fq" inputmode="decimal" value="${esc(x.q||(!isWt(x.t)&&((x.n||'').trim()||num(x.k))?'1':''))}" placeholder="${isWt(x.t)?'0':'1'}" data-di="fq" data-m="${k}" data-i="${i}"></div>
+      <div class="unit uq"><input class="fq" inputmode="decimal" value="${esc(x.q||(!isWt(x.t)&&((x.n||'').trim()||num(x.k))?'1':''))}" placeholder="${isWt(x.t)?'0':'1'}" data-di="fq" data-m="${k}" data-i="${i}"><button class="ut" data-act="dtunit" data-m="${k}" data-i="${i}">${esc(x.t||'개')}</button></div>
       <div class="unit" data-u="kcal"><input class="fk" inputmode="numeric" value="${esc(x.k||'')}" placeholder="0" data-di="fk" data-m="${k}" data-i="${i}"></div>
       <button class="x" data-act="dtdel" data-m="${k}" data-i="${i}">×</button></div>
       <div class="sugg hidden" id="sg-${k}-${i}"></div>`; });
@@ -1635,6 +1637,10 @@ $('#view').addEventListener('click',ev=>{
   else if(a==='dtadd'){ const dd=draftDiet(S.date); dd[t.dataset.m].push({n:'',k:''}); render();
     const ins=document.querySelectorAll(`[data-di=fn][data-m="${t.dataset.m}"]`); if(ins.length) ins[ins.length-1].focus(); }
   else if(a==='dtdel'){ const dd=draftDiet(S.date); dd[t.dataset.m].splice(+t.dataset.i,1); render(); }
+  else if(a==='dtunit'){ const dd=draftDiet(S.date); const x=dd[t.dataset.m][+t.dataset.i]; const cur=x.t||'개';
+    const nx=isWt(cur)? (cur==='g'?'ml':'개') : 'g'; const k0=num(x.k), q0=num(x.q);
+    x.t=nx==='개'?'':nx; if(isWt(nx)){ x.q=''; x.u=''; } else { x.q='1'; x.u=k0?String(k0):''; }
+    markDiet(); render(); const el=document.querySelector(`.fq[data-m="${t.dataset.m}"][data-i="${t.dataset.i}"]`); if(el) el.focus(); }
   else if(a==='dtsug'){ const dd=draftDiet(S.date); const x=dd[t.dataset.m][+t.dataset.i]; const f=FOODS.find(z=>z[0]===t.dataset.n); if(!f) return; const wasW=isWt(x.t); x.n=f[0]; x.t=isWt(f[1])?f[1]:f[1]; x.u=String(f[3]/f[2]); if(isWt(f[1])) x.q=String(f[2]); else if(wasW||!num(x.q)) x.q='1'; x.k=String(Math.round(num(x.u)*(num(x.q)||(isWt(f[1])?0:1)))); render(); }
   else if(a==='dtphoto'){ $('#dtFile').click(); }
   else if(a==='dtview'){ viewPhoto(t.dataset.id); }
@@ -1655,8 +1661,8 @@ $('#view').addEventListener('input',ev=>{
   if(k==='wt'||k==='bmr'){ const l=viewLog(S.date); if(!S.dsb[S.date]) S.dsb[S.date]={bmr:bmrOn(S.date), wt:String((l.diet&&l.diet.wt)||'')}; S.dsb[S.date][k]=t.value; setBtn('saveBody', bodyDirty(S.date)); return; }
   const dd=draftDiet(S.date);
   const x=dd[t.dataset.m][+t.dataset.i];
-  if(k==='fk'){ x.k=t.value.replace(/[^0-9]/g,''); x.u=x.k?String(num(x.k)/(num(x.q)||1)):''; markDiet(); updateKcalLive(); return; }
-  if(k==='fq'){ const q0=num(x.q)||(isWt(x.t)?0:1)||1; const u=num(x.u)||(num(x.k)?num(x.k)/q0:0); x.q=t.value.replace(/[^0-9.]/g,''); if(u){ x.u=String(u); x.k=String(Math.round(u*(num(x.q)||(isWt(x.t)?0:1)))); const fk=t.closest('.frow').querySelector('.fk'); if(fk) fk.value=x.k; } markDiet(); updateKcalLive(); return; }
+  if(k==='fk'){ x.k=t.value.replace(/[^0-9]/g,''); x.u=x.k&&(num(x.q)||!isWt(x.t))?String(num(x.k)/(num(x.q)||1)):''; markDiet(); updateKcalLive(); return; }
+  if(k==='fq'){ const q0=num(x.q)||(isWt(x.t)?0:1)||1; const u=num(x.u)||(num(x.k)&&num(x.q)?num(x.k)/q0:0); x.q=t.value.replace(/[^0-9.]/g,''); if(u){ x.u=String(u); x.k=String(Math.round(u*(num(x.q)||(isWt(x.t)?0:1)))); const fk=t.closest('.frow').querySelector('.fk'); if(fk) fk.value=x.k; } markDiet(); updateKcalLive(); return; }
   if(k==='fn'){ x.n=t.value; markDiet();
     const sg=document.getElementById(`sg-${t.dataset.m}-${t.dataset.i}`); const q=t.value.replace(/\s/g,'');
     if(!sg) return; if(q.length<1){ sg.classList.add('hidden'); return; }
