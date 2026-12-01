@@ -179,7 +179,7 @@
   .meal .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px} .meal .mhead b{font-size:15px} .meal .mhead span{font-family:"JetBrains Mono",monospace;font-size:13px}
   .frow{display:grid;grid-template-columns:1fr 76px 84px 24px;gap:6px;align-items:center;margin-bottom:6px}
   .frow input{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;outline:none;font-size:14px}
-  .frow .uq .ut{position:absolute;right:3px;top:50%;transform:translateY(-50%);min-width:24px;height:26px;padding:0 5px;border-radius:7px;border:none;background:transparent;color:var(--dim);font-size:11px;font-weight:400;font-family:inherit;cursor:pointer}
+  .frow .uq .ut{position:absolute;right:3px;top:50%;transform:translateY(-50%);min-width:24px;height:26px;padding:0 5px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--dim);font-size:11px;font-weight:400;font-family:inherit;cursor:pointer}
   .frow .uq input.fq{padding-right:34px!important}
   .frow .unit input.fq{padding-right:28px;padding-left:6px} .frow input:focus{border-color:var(--acc)} .frow .unit{position:relative} .frow .unit input{padding-right:34px;text-align:right;font-family:"JetBrains Mono",monospace}
   .frow .unit:after{content:attr(data-u);position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--dim);pointer-events:none}
@@ -806,7 +806,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v124';
+const APP_VER='v125';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
