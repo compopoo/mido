@@ -806,7 +806,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v127';
+const APP_VER='v128';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1665,7 +1665,10 @@ $('#view').addEventListener('input',ev=>{
   const x=dd[t.dataset.m][+t.dataset.i];
   if(k==='fk'){ x.k=t.value.replace(/[^0-9]/g,''); x.u=x.k&&(num(x.q)||!isWt(x.t))?String(num(x.k)/(num(x.q)||1)):''; markDiet(); updateKcalLive(); return; }
   if(k==='fq'){ const q0=num(x.q)||(isWt(x.t)?0:1)||1; const u=num(x.u)||(num(x.k)&&num(x.q)?num(x.k)/q0:0); x.q=t.value.replace(/[^0-9.]/g,''); if(u){ x.u=String(u); x.k=String(Math.round(u*(num(x.q)||(isWt(x.t)?0:1)))); const fk=t.closest('.frow').querySelector('.fk'); if(fk) fk.value=x.k; } markDiet(); updateKcalLive(); return; }
-  if(k==='fn'){ x.n=t.value; markDiet();
+  if(k==='fn'){ x.n=t.value;
+    if(!t.value.trim() && (x.q||x.k||x.t)){ x.q=''; x.k=''; x.u=''; x.t=''; delete x.us; const r=t.closest('.frow');
+      if(r){ const fq=r.querySelector('.fq'), fk=r.querySelector('.fk'), ut=r.querySelector('.ut'); if(fq){ fq.value=''; fq.placeholder='1'; } if(fk) fk.value=''; if(ut) ut.textContent='개'; } updateKcalLive(); }
+    markDiet();
     const sg=document.getElementById(`sg-${t.dataset.m}-${t.dataset.i}`); const q=t.value.replace(/\s/g,'');
     if(!sg) return; if(q.length<1){ sg.classList.add('hidden'); return; }
     const hits=FOODS.filter(([n])=>n.replace(/\s/g,'').includes(q)).slice(0,6);
