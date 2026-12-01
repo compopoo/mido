@@ -804,7 +804,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v120';
+const APP_VER='v121';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1635,7 +1635,7 @@ $('#view').addEventListener('click',ev=>{
   else if(a==='dtadd'){ const dd=draftDiet(S.date); dd[t.dataset.m].push({n:'',k:''}); render();
     const ins=document.querySelectorAll(`[data-di=fn][data-m="${t.dataset.m}"]`); if(ins.length) ins[ins.length-1].focus(); }
   else if(a==='dtdel'){ const dd=draftDiet(S.date); dd[t.dataset.m].splice(+t.dataset.i,1); render(); }
-  else if(a==='dtsug'){ const dd=draftDiet(S.date); const x=dd[t.dataset.m][+t.dataset.i]; const f=FOODS.find(z=>z[0]===t.dataset.n); if(!f) return; const wasW=isWt(x.t); x.n=f[0]; x.t=isWt(f[1])?f[1]:f[1]; x.u=String(f[3]/f[2]); if(isWt(f[1])) x.q=String(f[2]); else if(wasW) x.q=''; x.k=String(Math.round(num(x.u)*(num(x.q)||(isWt(f[1])?0:1)))); render(); }
+  else if(a==='dtsug'){ const dd=draftDiet(S.date); const x=dd[t.dataset.m][+t.dataset.i]; const f=FOODS.find(z=>z[0]===t.dataset.n); if(!f) return; const wasW=isWt(x.t); x.n=f[0]; x.t=isWt(f[1])?f[1]:f[1]; x.u=String(f[3]/f[2]); if(isWt(f[1])) x.q=String(f[2]); else if(wasW||!num(x.q)) x.q='1'; x.k=String(Math.round(num(x.u)*(num(x.q)||(isWt(f[1])?0:1)))); render(); }
   else if(a==='dtphoto'){ $('#dtFile').click(); }
   else if(a==='dtview'){ viewPhoto(t.dataset.id); }
   else if(a==='guide'){ openGuide(t.dataset.n); }
