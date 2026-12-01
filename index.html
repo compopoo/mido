@@ -177,9 +177,9 @@
   .kres{margin-top:10px;padding:11px;border-radius:10px;background:var(--card2);text-align:center;font-size:13.5px;color:var(--sub)}
   .kres b{font-family:"JetBrains Mono",monospace;font-size:16px} .kres.minus b{color:var(--ok)} .kres.plus b{color:var(--warn)}
   .meal .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px} .meal .mhead b{font-size:15px} .meal .mhead span{font-family:"JetBrains Mono",monospace;font-size:13px}
-  .frow{display:grid;grid-template-columns:1fr 62px 88px 24px;gap:6px;align-items:center;margin-bottom:6px}
+  .frow{display:grid;grid-template-columns:1fr 76px 84px 24px;gap:6px;align-items:center;margin-bottom:6px}
   .frow input{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;outline:none;font-size:14px}
-  .frow input:focus{border-color:var(--acc)} .frow .unit{position:relative} .frow .unit input{padding-right:34px;text-align:right;font-family:"JetBrains Mono",monospace}
+  .frow .unit input.fq{padding-right:28px;padding-left:6px} .frow input:focus{border-color:var(--acc)} .frow .unit{position:relative} .frow .unit input{padding-right:34px;text-align:right;font-family:"JetBrains Mono",monospace}
   .frow .unit:after{content:attr(data-u);position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--dim);pointer-events:none}
   .sugg{background:var(--card2);border:1px solid var(--line);border-radius:10px;margin:-2px 0 8px;overflow:hidden}
   .sugg button{width:100%;display:flex;justify-content:space-between;background:none;border:none;border-bottom:1px solid var(--line);padding:10px 12px;font-size:13.5px;cursor:pointer;text-align:left}
@@ -668,7 +668,7 @@ function dayDetail(ds, l){
     if(l && hasDiet(l)){ const dt=dietOf(l);
       h+=`<div class="dsub">식사</div>`;
       MEALS.forEach(([k,n])=>{ const it=dt[k].filter(x=>(x.n||'').trim()||num(x.k)); if(!it.length) return;
-        h+=`<div class="dline"><b>${n} <em class="dk">${kc(mealKcal(dt[k]))} kcal</em></b><span>${it.map(x=>`${esc((x.n||'').trim()||'음식')}${num(x.q)&&num(x.q)!==1?` ×${num(x.q)}`:''}${num(x.k)?` ${x.k}`:''}`).join(' · ')}</span></div>`; });
+        h+=`<div class="dline"><b>${n} <em class="dk">${kc(mealKcal(dt[k]))} kcal</em></b><span>${it.map(x=>`${esc((x.n||'').trim()||'음식')}${qtyTxt(x)}${num(x.k)?` ${x.k}`:''}`).join(' · ')}</span></div>`; });
       if(num(dt.wt)) h+=`<div class="dline"><b>체중</b><span>${dt.wt}kg</span></div>`;
     }
     // 종합
@@ -794,7 +794,7 @@ function claudeText(days){
     const p=l.daily.push.filter(v=>v!==''); if(p.length) t+=`- 푸시업: ${p.join('/')}\n`;
     { const ps=puSummary(l.date,l.daily.pullup); if(ps) t+=`- 풀업: ${ps}\n`; }
     if(num(runOf(l).km)) t+=`- ${runSummary(runOf(l))}\n`;
-    if(hasDiet(l)){ const dd=dietOf(l); t+=`- 식단 ${kc(dietKcal(l))}kcal: ${MEALS.map(([k,n])=>dd[k].filter(x=>(x.n||'').trim()).length?`${n} ${dd[k].filter(x=>(x.n||'').trim()).map(x=>`${x.n}${num(x.q)&&num(x.q)!==1?` ×${num(x.q)}`:''}${num(x.k)?`(${x.k})`:''}`).join(', ')}`:'').filter(Boolean).join(' / ')}${num(dd.wt)?` · 체중 ${dd.wt}kg`:''}\n`; const B=burnOf(l,l.date); if(B.total) t+=`- 운동 소모 추정 ${kc(B.total)}kcal\n`; if(bmrFor(l.date)) t+=`- 기초대사량 ${bmrFor(l.date)}kcal 기준\n`; }
+    if(hasDiet(l)){ const dd=dietOf(l); t+=`- 식단 ${kc(dietKcal(l))}kcal: ${MEALS.map(([k,n])=>dd[k].filter(x=>(x.n||'').trim()).length?`${n} ${dd[k].filter(x=>(x.n||'').trim()).map(x=>`${x.n}${qtyTxt(x)}${num(x.k)?`(${x.k})`:''}`).join(', ')}`:'').filter(Boolean).join(' / ')}${num(dd.wt)?` · 체중 ${dd.wt}kg`:''}\n`; const B=burnOf(l,l.date); if(B.total) t+=`- 운동 소모 추정 ${kc(B.total)}kcal\n`; if(bmrFor(l.date)) t+=`- 기초대사량 ${bmrFor(l.date)}kcal 기준\n`; }
     if((l.memo||'').trim()) t+=`- 메모: ${l.memo.trim()}\n`;
   });
   return t;
@@ -804,7 +804,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v119';
+const APP_VER='v120';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1334,28 +1334,147 @@ document.getElementById('restPop').addEventListener('click',e=>{ if(e.target.id=
 /* ---------- 식단 · 칼로리 · 눈바디 ---------- */
 const MEALS=[['b','아침'],['l','점심'],['d','저녁'],['s','간식']];
 // 자주 먹는 음식 대략 칼로리 (1회 기준, 참고용)
+// [이름, 단위, 기본 양, 그 양의 kcal] — g/ml은 무게로, 나머지는 개수로 곱해요
 const FOODS=[
- ['쌀밥 1공기',300],['현미밥 1공기',290],['잡곡밥 1공기',300],['햇반 작은공기',210],['김밥 1줄',450],['참치김밥 1줄',520],['주먹밥 1개',200],['유부초밥 1인분',480],
- ['볶음밥 1인분',600],['김치볶음밥 1인분',600],['비빔밥 1그릇',600],['제육덮밥 1인분',750],['카레라이스 1인분',650],['오므라이스 1인분',650],['죽 1그릇',300],
- ['김치찌개 1인분',250],['된장찌개 1인분',200],['순두부찌개 1인분',300],['부대찌개 1인분',500],['미역국 1그릇',100],['소고기무국 1그릇',150],['북엇국 1그릇',120],
- ['갈비탕 1그릇',500],['설렁탕 1그릇',450],['삼계탕 1그릇',900],['육개장 1그릇',400],['감자탕 1인분',700],['순대국 1그릇',600],['해장국 1그릇',450],
- ['짜장면 1그릇',800],['짬뽕 1그릇',700],['탕수육 1인분',700],['라면 1봉',500],['컵라면 1개',300],['칼국수 1그릇',600],['물냉면 1그릇',550],['비빔냉면 1그릇',600],
- ['쫄면 1그릇',550],['우동 1그릇',450],['잔치국수 1그릇',450],['떡국 1그릇',600],['만둣국 1그릇',550],['만두 5개',300],
- ['삼겹살 200g',900],['목살 200g',600],['소고기 등심 200g',500],['닭가슴살 100g',110],['닭가슴살 1팩',120],['닭가슴살 스테이크 1팩',130],['닭다리살 100g',190],
- ['프라이드치킨 반마리',1000],['양념치킨 반마리',1150],['치킨 1조각',250],['제육볶음 1인분',450],['불고기 1인분',400],['닭갈비 1인분',600],['족발 1인분',700],
- ['보쌈 1인분',600],['돈가스 1인분',800],['고등어구이 1토막',250],['연어 100g',200],['참치캔 1개',250],['소시지 1개',100],['스팸 1조각',150],
- ['계란 1개',75],['삶은 계란 1개',75],['계란후라이 1개',100],['계란말이 1인분',200],['두부 반모',150],['김치 1접시',20],['나물 1접시',50],['김 1봉',30],
- ['샐러드 1그릇',150],['닭가슴살 샐러드',350],['포케 1그릇',550],['샌드위치 1개',400],['토스트 1개',350],['햄버거 1개',550],['감자튀김 M',350],['피자 1조각',300],
- ['떡볶이 1인분',500],['순대 1인분',350],['튀김 1개',150],['라볶이 1인분',650],['핫도그 1개',300],['어묵 1꼬치',60],
- ['식빵 1장',100],['베이글 1개',280],['크로와상 1개',230],['도넛 1개',250],['케이크 1조각',350],['쿠키 1개',100],['초콜릿 1개',250],['과자 1봉',500],
- ['아이스크림 1개',200],['떡 1개',100],['오트밀 1그릇',150],['시리얼+우유',300],['그래놀라 1컵',450],
- ['바나나 1개',90],['사과 1개',150],['귤 1개',40],['딸기 10개',40],['포도 1송이',200],['수박 1조각',100],['방울토마토 10개',30],['블루베리 1컵',85],
- ['고구마 1개',150],['감자 1개',100],['옥수수 1개',150],['견과류 한줌',170],['아몬드 한줌',170],['땅콩버터 1큰술',95],
- ['우유 1컵',130],['저지방우유 1컵',90],['두유 1팩',130],['그릭요거트 1컵',150],['요거트 1개',100],['치즈 1장',60],
- ['프로틴 쉐이크 1스쿱',120],['프로틴바 1개',200],['단백질 음료 1병',120],
- ['아메리카노',10],['카페라떼',180],['바닐라라떼',250],['카푸치노',120],['녹차라떼',250],['콜라 1캔',140],['제로콜라 1캔',0],['사이다 1캔',140],['오렌지주스 1컵',110],
- ['맥주 500cc',200],['소주 1병',400],['막걸리 1병',450],['와인 1잔',120],['하이볼 1잔',150]
+ ["쌀밥", "g", 210, 300],
+ ["현미밥", "g", 210, 290],
+ ["잡곡밥", "g", 210, 300],
+ ["햇반 작은공기", "g", 130, 210],
+ ["김밥", "줄", 1, 450],
+ ["참치김밥", "줄", 1, 520],
+ ["주먹밥", "개", 1, 200],
+ ["유부초밥", "개", 1, 60],
+ ["볶음밥", "g", 350, 600],
+ ["김치볶음밥", "g", 350, 600],
+ ["비빔밥", "g", 450, 600],
+ ["제육덮밥", "g", 450, 750],
+ ["카레라이스", "g", 450, 650],
+ ["오므라이스", "g", 400, 650],
+ ["죽", "g", 400, 300],
+ ["김치찌개", "g", 400, 250],
+ ["된장찌개", "g", 400, 200],
+ ["순두부찌개", "g", 400, 300],
+ ["부대찌개", "g", 500, 500],
+ ["미역국", "g", 300, 100],
+ ["소고기무국", "g", 300, 150],
+ ["북엇국", "g", 300, 120],
+ ["갈비탕", "g", 600, 500],
+ ["설렁탕", "g", 600, 450],
+ ["삼계탕", "g", 1000, 900],
+ ["육개장", "g", 600, 400],
+ ["감자탕", "g", 600, 700],
+ ["순대국", "g", 600, 600],
+ ["해장국", "g", 600, 450],
+ ["짜장면", "g", 650, 800],
+ ["짬뽕", "g", 900, 700],
+ ["탕수육", "g", 300, 700],
+ ["라면", "봉", 1, 500],
+ ["컵라면", "개", 1, 300],
+ ["칼국수", "g", 700, 600],
+ ["물냉면", "g", 800, 550],
+ ["비빔냉면", "g", 500, 600],
+ ["쫄면", "g", 450, 550],
+ ["우동", "g", 650, 450],
+ ["잔치국수", "g", 600, 450],
+ ["떡국", "g", 600, 600],
+ ["만둣국", "g", 600, 550],
+ ["만두", "개", 1, 60],
+ ["삼겹살", "g", 200, 900],
+ ["목살", "g", 200, 600],
+ ["소고기 등심", "g", 200, 500],
+ ["닭가슴살", "g", 100, 110],
+ ["닭가슴살 팩", "팩", 1, 120],
+ ["닭가슴살 스테이크", "팩", 1, 130],
+ ["닭다리살", "g", 100, 190],
+ ["프라이드치킨", "g", 500, 1000],
+ ["양념치킨", "g", 500, 1150],
+ ["치킨 조각", "개", 1, 250],
+ ["제육볶음", "g", 250, 450],
+ ["불고기", "g", 250, 400],
+ ["닭갈비", "g", 350, 600],
+ ["족발", "g", 300, 700],
+ ["보쌈", "g", 300, 600],
+ ["돈가스", "g", 250, 800],
+ ["고등어구이", "토막", 1, 250],
+ ["연어", "g", 100, 200],
+ ["참치캔", "캔", 1, 250],
+ ["소시지", "개", 1, 100],
+ ["스팸", "조각", 1, 150],
+ ["계란", "개", 1, 75],
+ ["삶은 계란", "개", 1, 75],
+ ["계란후라이", "개", 1, 100],
+ ["계란말이", "g", 150, 200],
+ ["두부", "g", 150, 150],
+ ["김치", "g", 50, 20],
+ ["나물", "g", 70, 50],
+ ["김", "봉", 1, 30],
+ ["샐러드", "g", 200, 150],
+ ["닭가슴살 샐러드", "g", 300, 350],
+ ["포케", "g", 400, 550],
+ ["샌드위치", "개", 1, 400],
+ ["토스트", "개", 1, 350],
+ ["햄버거", "개", 1, 550],
+ ["감자튀김", "g", 110, 350],
+ ["피자", "조각", 1, 300],
+ ["떡볶이", "g", 300, 500],
+ ["순대", "g", 200, 350],
+ ["튀김", "개", 1, 150],
+ ["라볶이", "g", 400, 650],
+ ["핫도그", "개", 1, 300],
+ ["어묵", "꼬치", 1, 60],
+ ["식빵", "장", 1, 100],
+ ["베이글", "개", 1, 280],
+ ["크로와상", "개", 1, 230],
+ ["도넛", "개", 1, 250],
+ ["케이크", "조각", 1, 350],
+ ["쿠키", "개", 1, 100],
+ ["초콜릿", "개", 1, 250],
+ ["과자", "봉", 1, 500],
+ ["아이스크림", "개", 1, 200],
+ ["떡", "개", 1, 100],
+ ["오트밀", "g", 40, 150],
+ ["시리얼+우유", "그릇", 1, 300],
+ ["그래놀라", "g", 100, 450],
+ ["바나나", "개", 1, 90],
+ ["사과", "개", 1, 150],
+ ["귤", "개", 1, 40],
+ ["딸기", "개", 1, 4],
+ ["포도", "송이", 1, 200],
+ ["수박", "조각", 1, 100],
+ ["방울토마토", "개", 1, 3],
+ ["블루베리", "g", 150, 85],
+ ["고구마", "개", 1, 150],
+ ["감자", "개", 1, 100],
+ ["옥수수", "개", 1, 150],
+ ["견과류", "g", 30, 170],
+ ["아몬드", "g", 30, 170],
+ ["땅콩버터", "큰술", 1, 95],
+ ["우유", "ml", 200, 130],
+ ["저지방우유", "ml", 200, 90],
+ ["두유", "팩", 1, 130],
+ ["그릭요거트", "g", 150, 150],
+ ["요거트", "개", 1, 100],
+ ["치즈", "장", 1, 60],
+ ["프로틴 쉐이크", "스쿱", 1, 120],
+ ["프로틴바", "개", 1, 200],
+ ["단백질 음료", "병", 1, 120],
+ ["아메리카노", "잔", 1, 10],
+ ["카페라떼", "잔", 1, 180],
+ ["바닐라라떼", "잔", 1, 250],
+ ["카푸치노", "잔", 1, 120],
+ ["녹차라떼", "잔", 1, 250],
+ ["콜라", "캔", 1, 140],
+ ["제로콜라", "캔", 1, 0],
+ ["사이다", "캔", 1, 140],
+ ["오렌지주스", "ml", 200, 110],
+ ["맥주", "ml", 500, 200],
+ ["소주", "병", 1, 400],
+ ["막걸리", "병", 1, 450],
+ ["와인", "잔", 1, 120],
+ ["하이볼", "잔", 1, 150]
 ];
+const isWt=t=>t==='g'||t==='ml';
+function qtyTxt(x){ const q=num(x.q), t=x.t||'개'; if(!q) return ''; if(isWt(t)) return ` ${q}${t}`; return q!==1?` ${q}${t}`:''; }
 const PROFILE_KEY='setlog.profile';
 function profile(){ try{ return JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}')||{}; }catch(e){ return {}; } }
 function saveProfile(p){ try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); }catch(e){} }
@@ -1363,7 +1482,7 @@ function bmrHist(){ const P=profile(); let h=Array.isArray(P.bmrHist)?P.bmrHist.
 function bmrFor(date){ const h=bmrHist(); if(!h.length) return 0; let v=h[0].v; h.forEach(x=>{ if(x.from<=date) v=x.v; }); return num(v)||0; }
 S.dsd={}; S.dsb={};
 function draftDiet(date){ if(!S.dsd[date]) S.dsd[date]=JSON.parse(JSON.stringify(dietOf(viewLog(date)))); return S.dsd[date]; }
-function mealsOnly(d){ const o={}; MEALS.forEach(([k])=>{ o[k]=((d&&d[k])||[]).filter(x=>(x.n||'').trim()||num(x.k)).map(x=>({n:(x.n||'').trim(),k:String(x.k||''),q:(x.q&&num(x.q)!==1)?String(num(x.q)):''})); }); return o; }
+function mealsOnly(d){ const o={}; MEALS.forEach(([k])=>{ o[k]=((d&&d[k])||[]).filter(x=>(x.n||'').trim()||num(x.k)).map(x=>({n:(x.n||'').trim(),k:String(x.k||''),q:(x.q&&(num(x.q)!==1||isWt(x.t)))?String(num(x.q)):'',t:isWt(x.t)?x.t:''})); }); return o; }
 function dietDirty(date){ const d=S.dsd[date]; if(!d) return false; const l=getLog(date); return !sameV(mealsOnly(d),mealsOnly(l&&l.diet)); }
 function bmrOn(date){ const x=bmrHist().find(x=>x.from===date); return x?String(x.v):''; }
 function bodyDirty(date){ const b=S.dsb[date]; if(!b) return false; const l=getLog(date); return !sameV({bmr:(b.bmr||'').replace(/[^0-9]/g,''),wt:(b.wt||'').replace(/[^0-9.]/g,'')},{bmr:bmrOn(date),wt:String((l&&l.diet&&l.diet.wt)||'')}); }
@@ -1432,7 +1551,7 @@ function renderDiet(){
   MEALS.forEach(([k,name])=>{ const arr=dt[k];
     h+=`<div class="card meal"><div class="mhead"><b>${name}</b><span class="muted">${mealKcal(arr)?kc(mealKcal(arr))+' kcal':''}</span></div>`;
     arr.forEach((x,i)=>{ h+=`<div class="frow"><input class="fn" value="${esc(x.n||'')}" placeholder="음식" data-di="fn" data-m="${k}" data-i="${i}" autocomplete="off">
-      <div class="unit" data-u="개"><input class="fq" inputmode="decimal" value="${esc(x.q||'')}" placeholder="1" data-di="fq" data-m="${k}" data-i="${i}"></div>
+      <div class="unit" data-u="${esc(x.t||'개')}"><input class="fq" inputmode="decimal" value="${esc(x.q||'')}" placeholder="${isWt(x.t)?'0':'1'}" data-di="fq" data-m="${k}" data-i="${i}"></div>
       <div class="unit" data-u="kcal"><input class="fk" inputmode="numeric" value="${esc(x.k||'')}" placeholder="0" data-di="fk" data-m="${k}" data-i="${i}"></div>
       <button class="x" data-act="dtdel" data-m="${k}" data-i="${i}">×</button></div>
       <div class="sugg hidden" id="sg-${k}-${i}"></div>`; });
@@ -1516,7 +1635,7 @@ $('#view').addEventListener('click',ev=>{
   else if(a==='dtadd'){ const dd=draftDiet(S.date); dd[t.dataset.m].push({n:'',k:''}); render();
     const ins=document.querySelectorAll(`[data-di=fn][data-m="${t.dataset.m}"]`); if(ins.length) ins[ins.length-1].focus(); }
   else if(a==='dtdel'){ const dd=draftDiet(S.date); dd[t.dataset.m].splice(+t.dataset.i,1); render(); }
-  else if(a==='dtsug'){ const dd=draftDiet(S.date); const x=dd[t.dataset.m][+t.dataset.i]; x.n=t.dataset.n; x.u=t.dataset.k; x.k=String(Math.round(num(x.u)*(num(x.q)||1))); render(); }
+  else if(a==='dtsug'){ const dd=draftDiet(S.date); const x=dd[t.dataset.m][+t.dataset.i]; const f=FOODS.find(z=>z[0]===t.dataset.n); if(!f) return; const wasW=isWt(x.t); x.n=f[0]; x.t=isWt(f[1])?f[1]:f[1]; x.u=String(f[3]/f[2]); if(isWt(f[1])) x.q=String(f[2]); else if(wasW) x.q=''; x.k=String(Math.round(num(x.u)*(num(x.q)||(isWt(f[1])?0:1)))); render(); }
   else if(a==='dtphoto'){ $('#dtFile').click(); }
   else if(a==='dtview'){ viewPhoto(t.dataset.id); }
   else if(a==='guide'){ openGuide(t.dataset.n); }
@@ -1537,13 +1656,13 @@ $('#view').addEventListener('input',ev=>{
   const dd=draftDiet(S.date);
   const x=dd[t.dataset.m][+t.dataset.i];
   if(k==='fk'){ x.k=t.value.replace(/[^0-9]/g,''); x.u=x.k?String(num(x.k)/(num(x.q)||1)):''; markDiet(); updateKcalLive(); return; }
-  if(k==='fq'){ const q0=num(x.q)||1; const u=num(x.u)||(num(x.k)?num(x.k)/q0:0); x.q=t.value.replace(/[^0-9.]/g,''); if(u){ x.u=String(u); x.k=String(Math.round(u*(num(x.q)||1))); const fk=t.closest('.frow').querySelector('.fk'); if(fk) fk.value=x.k; } markDiet(); updateKcalLive(); return; }
+  if(k==='fq'){ const q0=num(x.q)||(isWt(x.t)?0:1)||1; const u=num(x.u)||(num(x.k)?num(x.k)/q0:0); x.q=t.value.replace(/[^0-9.]/g,''); if(u){ x.u=String(u); x.k=String(Math.round(u*(num(x.q)||(isWt(x.t)?0:1)))); const fk=t.closest('.frow').querySelector('.fk'); if(fk) fk.value=x.k; } markDiet(); updateKcalLive(); return; }
   if(k==='fn'){ x.n=t.value; markDiet();
     const sg=document.getElementById(`sg-${t.dataset.m}-${t.dataset.i}`); const q=t.value.replace(/\s/g,'');
     if(!sg) return; if(q.length<1){ sg.classList.add('hidden'); return; }
     const hits=FOODS.filter(([n])=>n.replace(/\s/g,'').includes(q)).slice(0,6);
     if(!hits.length){ sg.classList.add('hidden'); return; }
-    sg.innerHTML=hits.map(([n,c])=>`<button data-act="dtsug" data-m="${t.dataset.m}" data-i="${t.dataset.i}" data-n="${esc(n)}" data-k="${c}"><span>${esc(n)}</span><b>${c} kcal</b></button>`).join('');
+    sg.innerHTML=hits.map(([n,u,qq,c])=>`<button data-act="dtsug" data-m="${t.dataset.m}" data-i="${t.dataset.i}" data-n="${esc(n)}"><span>${esc(n)}</span><b>${isWt(u)?`약 ${qq}${u} · `:`1${u} · `}${c} kcal</b></button>`).join('');
     sg.classList.remove('hidden'); }
 });
 $('#view').addEventListener('focusout',ev=>{ if(ev.target.dataset && ev.target.dataset.di==='fn'){ setTimeout(()=>{ const sg=document.getElementById(`sg-${ev.target.dataset.m}-${ev.target.dataset.i}`); if(sg && !sg.matches(':hover')) sg.classList.add('hidden'); if(S.tab==='diet') updateKcalLive(); },200); } });
