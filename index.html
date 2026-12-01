@@ -804,7 +804,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v116';
+const APP_VER='v117';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -828,7 +828,9 @@ function renderMore(){
 function backupJSON(withPhotos=true){ return JSON.stringify({app:'setlog',version:2,exportedAt:new Date().toISOString(),logs:S.logs,my:S.my,profile:profile(),photos:withPhotos?(S.photos||[]):undefined}); }
 function markBackup(){ try{ localStorage.setItem('setlog.lastBackup', todayStr()); }catch(e){} updateGear(); }
 function needBackup(){ const n=Object.keys(S.logs).length; if(n<3) return false; let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){} if(!last) return true; return (parse(todayStr())-parse(last))/86400000 >= 14; }
-function updateGear(){ const d=document.getElementById('gdot'); if(d) d.classList.toggle('hidden',!needBackup()); const g=document.getElementById('gear'); if(g) g.classList.toggle('on',S.tab==='more'); }
+function gearSeen(){ try{ const v=localStorage.getItem('setlog.gearSeen'); return v && (parse(todayStr())-parse(v))/86400000 < 7; }catch(e){ return false; } }
+function updateGear(){ if(S.tab==='more' && needBackup()){ try{ localStorage.setItem('setlog.gearSeen',todayStr()); }catch(e){} }
+  const d=document.getElementById('gdot'); if(d) d.classList.toggle('hidden',!needBackup()||gearSeen()); const g=document.getElementById('gear'); if(g) g.classList.toggle('on',S.tab==='more'); }
 function mergeBackup(text){
   let data; try{ data=JSON.parse(text); }catch(e){ toast('백업 파일을 읽을 수 없어요'); return; }
   const logs = data && data.logs; if(!logs || typeof logs!=='object'){ toast('악어일지 백업 파일이 아니에요'); return; }
