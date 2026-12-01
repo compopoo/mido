@@ -806,7 +806,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v125';
+const APP_VER='v126';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1639,7 +1639,9 @@ $('#view').addEventListener('click',ev=>{
   else if(a==='dtdel'){ const dd=draftDiet(S.date); dd[t.dataset.m].splice(+t.dataset.i,1); render(); }
   else if(a==='dtunit'){ const dd=draftDiet(S.date); const x=dd[t.dataset.m][+t.dataset.i]; const cur=x.t||'개';
     const nx=isWt(cur)? (cur==='g'?'ml':'개') : 'g'; const k0=num(x.k), q0=num(x.q);
-    x.t=nx==='개'?'':nx; if(isWt(nx)){ x.q=''; x.u=''; } else { x.q='1'; x.u=k0?String(k0):''; }
+    x.us=x.us||{}; const u0=num(x.u)||(k0&&q0?k0/q0:0); if(u0) x.us[cur]=String(u0);
+    const f=FOODS.find(z=>z[0]===(x.n||'').trim()); const fu=f&&((isWt(nx)&&f[1]===nx)||(!isWt(nx)&&!isWt(f[1])))?String(f[3]/f[2]):'';
+    x.t=nx==='개'?'':nx; x.u=x.us[nx]||fu||''; x.q='0'; x.k='0';
     markDiet(); render(); const el=document.querySelector(`.fq[data-m="${t.dataset.m}"][data-i="${t.dataset.i}"]`); if(el) el.focus(); }
   else if(a==='dtsug'){ const dd=draftDiet(S.date); const x=dd[t.dataset.m][+t.dataset.i]; const f=FOODS.find(z=>z[0]===t.dataset.n); if(!f) return; const wasW=isWt(x.t); x.n=f[0]; x.t=isWt(f[1])?f[1]:f[1]; x.u=String(f[3]/f[2]); if(isWt(f[1])) x.q=String(f[2]); else if(wasW||!num(x.q)) x.q='1'; x.k=String(Math.round(num(x.u)*(num(x.q)||(isWt(f[1])?0:1)))); render(); }
   else if(a==='dtphoto'){ $('#dtFile').click(); }
