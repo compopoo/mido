@@ -813,7 +813,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v131';
+const APP_VER='v132';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -999,7 +999,19 @@ const EK_SIM=new Set(["인클라인 해머컬", "탑 하프 컬", "스모 데드
 const EXT={'행잉 레그레이즈':{src:'https://wiki.openstreetmap.org/w/images/6/61/Hanging_leg_raise.png',credit:'그림: AlesKubr · <a href="https://wiki.openstreetmap.org/wiki/File:Hanging_leg_raise.png" target="_blank" rel="noopener">CC BY 4.0</a>'}};
 function musImg(txt,part){ if(/가슴|대흉/.test(txt)) return 'img/mus_chest.jpg'; if(/광배|등/.test(txt)) return 'img/mus_back.jpg'; if(/대퇴사두|둔근|햄스트링|내전근/.test(txt)) return 'img/mus_legs.jpg'; return ''; }
 // 직접 만든 운동 설명 그림 (한 장에 시작·종료·운동법·자극 부위 포함)
-const SHEET={'벤치프레스':'img/sheet/bench.jpg'};
+const SHEET_F={
+ '벤치프레스':'bench',
+ '인클라인 벤치프레스':'incline_bench',
+ '디클라인 벤치프레스':'decline_bench',
+ '덤벨 벤치프레스':'db_bench',
+ '인클라인 덤벨 벤치프레스':'incline_db_bench',
+ '덤벨 플라이':'db_fly',
+ '인클라인 덤벨 플라이':'incline_db_fly',
+ '체스트 프레스 머신':'chest_press_m',
+ '인클라인 벤치프레스 머신':'incline_press_m',
+ '디클라인 프레스 머신':'decline_press_m'
+};
+const SHEET=Object.fromEntries(Object.entries(SHEET_F).map(([k,v])=>[k,'img/sheet/'+v+'.jpg']));
 function openSheetZoom(src){ const d=document.createElement('div'); d.className='szoom'; d.innerHTML=`<div class="szw"><img src="${src}" alt=""></div><button class="szx" aria-label="닫기">×</button><div class="szh">누르면 확대 · 다시 누르면 원래대로 · 확대 후 밀어서 이동</div>`;
   document.body.appendChild(d); const w=d.querySelector('.szw'), img=d.querySelector('img'); let big=false;
   img.addEventListener('click',e=>{ const r=img.getBoundingClientRect(); const fx=(e.clientX-r.left)/r.width, fy=(e.clientY-r.top)/r.height; big=!big; d.classList.toggle('big',big);
