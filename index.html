@@ -20,7 +20,7 @@
     --bg:#f4f6f9; --card:rgba(255,255,255,.8); --card2:#eef1f5; --line:#d5dae2;
     --text:#1b1f27; --sub:#5b6472; --dim:#939aa6;
     --acc:#2563eb; --acc2:#3b82f6; --ok:#16a34a; --warn:#d97706; --bad:#e5484d;
-    --chest:#ff8a5c; --back:#5aa9ff; --legs:#4cc27e; --shoulder:#c38bff; --tri:#ffb37f; --bi:#7fd3ff; --abs:#f2c14e; --forearm:#9fb3c8; --cardio:#ff8fb1; --warmup:#b0b5bd;
+    --chest:#ff8a5c; --back:#5aa9ff; --legs:#4cc27e; --shoulder:#c38bff; --tri:#ffb37f; --bi:#7fd3ff; --abs:#f2c14e; --forearm:#9fb3c8; --full:#ff9e6b; --cardio:#ff8fb1; --warmup:#b0b5bd;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html[data-page=today]{--tc:#16a34a;--wave:#6fd39a;--line:#a3dcb8;--tint:#aee3c2} html[data-page=diet]{--tc:#e8456b;--wave:#ff8fa3;--line:#ffb3c0;--tint:#ffbfcb} html[data-page=history]{--tc:#2563eb;--wave:#7aa7ff;--line:#b0caff;--tint:#b9d0ff} html[data-page=stats]{--tc:#7c4dff;--wave:#a996ff;--line:#c6b8ff;--tint:#cfc3ff} html[data-page=ex]{--tc:#f08a1c;--wave:#ffb562;--line:#ffca88;--tint:#ffd49c}
@@ -327,9 +327,9 @@
 /* ---------- 루틴 (주 6일 3분할) ---------- */
 const PARTS = {chest:'가슴',back:'등',legs:'하체',shoulder:'어깨',tri:'삼두',bi:'이두'};
 const PART_ORDER = ['chest','back','legs','shoulder','tri','bi'];
-const EXTRA_PARTS = {abs:'복근',forearm:'전완',cardio:'유산소',warmup:'몸풀기'};
+const EXTRA_PARTS = {abs:'복근',forearm:'전완',full:'전신',cardio:'유산소',warmup:'몸풀기'};
 Object.assign(PARTS, EXTRA_PARTS);
-PART_ORDER.push('abs','forearm','cardio','warmup');
+PART_ORDER.push('abs','forearm','full','cardio','warmup');
 const STAT_PARTS = ['chest','back','legs','shoulder','tri','bi'];
 const LIBRARY = {
   chest:['벤치프레스','인클라인 벤치프레스','디클라인 벤치프레스','덤벨 벤치프레스','인클라인 덤벨 벤치프레스','덤벨 플라이','인클라인 덤벨 플라이','체스트 프레스 머신','인클라인 벤치프레스 머신','디클라인 프레스 머신','체스트 플라이 머신','케이블 크로스오버','딥스','푸시업'],
@@ -340,7 +340,8 @@ const LIBRARY = {
   bi:['바벨컬','덤벨컬','인클라인 덤벨컬','해머컬','프리처 컬','인클라인 해머컬','케이블 로프 컬','더블 플레이트 컬','리버스 바벨컬','탑 하프 컬'],
   forearm:['바벨 리스트 컬','바벨 리버스 리스트 컬','덤벨 리스트 컬','리스트 롤러'],
   abs:['크런치','디클라인 크런치','사이드 크런치','레그레이즈','행잉 레그레이즈','에어 바이시클','AB 슬라이드','케이블 크런치','앱스 롤아웃'],
-  cardio:['스텝밀(천국의계단)','인터벌 러닝','버피'],
+  full:['버피'],
+  cardio:['스텝밀(천국의계단)','인터벌 러닝'],
   warmup:['무릎 안 힙로테이션','개구리 스트레칭','세계최고 스트레칭','햄스트링 스트레칭','덩키킥(+옆)','힙 에어플레인']
 };
 const C=150, I=75; // 휴식(초): 복합관절 / 고립
@@ -355,7 +356,7 @@ const REST_OPTS=[30,45,60,75,90,120,150,180,210,240,300];
 const restLabel=v=> v<60? v+'초' : (v%60? Math.floor(v/60)+'분 '+(v%60)+'초' : (v/60)+'분');
 const COMPOUND = /(스쿼트|데드리프트|벤치프레스|프레스|로우|풀업|친업|딥스|힙 쓰러스트|랫풀다운)/;
 function restFor(name,part){
-  if(['abs','cardio','warmup','forearm'].includes(part)) return 60;
+  if(['abs','cardio','warmup','forearm','full'].includes(part)) return 60;
   return COMPOUND.test(name) && !/(머신|레이즈|익스텐션)/.test(name) ? C : I;
 }
 const DOW = ['일','월','화','수','목','금','토'];
@@ -815,7 +816,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v144';
+const APP_VER='v145';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1845,7 +1846,7 @@ function setPkTop(){ const hd=document.querySelector('header'); const vh=(window
 try{ S.logs=JSON.parse(lsGet()||'{}')||{}; }catch(e){ S.logs={}; }
 try{ S.my=JSON.parse(localStorage.getItem('setlog.my')||'null'); }catch(e){ S.my=null; }
 // 부위 변경: 하이퍼 백 익스텐션 → 하체
-[['하이퍼 백 익스텐션','legs'],['사이클(실내자전거)','legs'],['로잉머신','back']].forEach(([N,P])=>{ let ch=false;
+[['하이퍼 백 익스텐션','legs'],['사이클(실내자전거)','legs'],['로잉머신','back'],['버피','full']].forEach(([N,P])=>{ let ch=false;
   Object.values(S.logs||{}).forEach(l=>(l.exercises||[]).forEach(e=>{ if(e.name===N&&e.part!==P){ e.part=P; ch=true; } }));
   if(ch) lsSet(JSON.stringify(S.logs));
   if(S.my){ let c2=false; (S.my.list||[]).forEach(r=>(r.items||[]).forEach(it=>{ if(it&&it.name===N&&it.part!==P){ it.part=P; c2=true; } })); if(c2) localStorage.setItem('setlog.my',JSON.stringify(S.my)); }
