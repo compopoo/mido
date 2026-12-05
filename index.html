@@ -816,7 +816,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v146';
+const APP_VER='v147';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1114,7 +1114,7 @@ const SHEET_F={
  '로잉머신':'rowing',
  '버피':'burpee'
 };
-const SHEET=Object.fromEntries(Object.entries(SHEET_F).map(([k,v])=>[k,'img/sheet/'+v+'.jpg']));
+const SHEET=Object.fromEntries(Object.entries(SHEET_F).map(([k,v])=>[k,'img/sheet/'+v+'.webp']));
 function openSheetZoom(src){ const d=document.createElement('div'); d.className='szoom'; d.innerHTML=`<div class="szw"><img src="${src}" alt=""></div><button class="szx" aria-label="닫기">×</button><div class="szh">누르면 확대 · 다시 누르면 원래대로 · 확대 후 밀어서 이동</div>`;
   document.body.appendChild(d); const w=d.querySelector('.szw'), img=d.querySelector('img'); let big=false;
   img.addEventListener('click',e=>{ const r=img.getBoundingClientRect(); const fx=(e.clientX-r.left)/r.width, fy=(e.clientY-r.top)/r.height; big=!big; d.classList.toggle('big',big);
@@ -1873,7 +1873,7 @@ S.photos=[]; loadPhotos().then(()=>{ if(S.tab==='today') render(); });
 setSync('','');
 render();
 try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})); }
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}); setTimeout(()=>navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage('warm')).catch(()=>{}),3000); }); }
 // 새 버전 확인: 새 버전이 있으면, 입력 중이 아닐 때 조용히 적용
 let updPending=false;
 function safeToReload(){
