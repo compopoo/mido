@@ -813,7 +813,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v140';
+const APP_VER='v141';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1089,7 +1089,17 @@ const SHEET_F={
  '탑 하프 컬':'top_half',
  '크런치':'crunch',
  '디클라인 크런치':'decline_crunch',
- '사이드 크런치':'side_crunch'
+ '사이드 크런치':'side_crunch',
+ '레그레이즈':'leg_raise',
+ '행잉 레그레이즈':'hanging_lr',
+ '에어 바이시클':'air_bike',
+ 'AB 슬라이드':'ab_slide',
+ '케이블 크런치':'cable_crunch',
+ '앱스 롤아웃':'abs_rollout',
+ '바벨 리스트 컬':'wrist_curl',
+ '바벨 리버스 리스트 컬':'rev_wrist',
+ '덤벨 리스트 컬':'db_wrist',
+ '리스트 롤러':'wrist_roller'
 };
 const SHEET=Object.fromEntries(Object.entries(SHEET_F).map(([k,v])=>[k,'img/sheet/'+v+'.jpg']));
 function openSheetZoom(src){ const d=document.createElement('div'); d.className='szoom'; d.innerHTML=`<div class="szw"><img src="${src}" alt=""></div><button class="szx" aria-label="닫기">×</button><div class="szh">누르면 확대 · 다시 누르면 원래대로 · 확대 후 밀어서 이동</div>`;
