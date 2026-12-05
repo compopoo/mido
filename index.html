@@ -816,7 +816,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v145';
+const APP_VER='v146';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1859,6 +1859,15 @@ try{ S.my=JSON.parse(localStorage.getItem('setlog.my')||'null'); }catch(e){ S.my
     if(S.my.rest&&S.my.rest[OLD]!=null){ S.my.rest[NEW]=S.my.rest[OLD]; delete S.my.rest[OLD]; c2=true; }
     if(c2) localStorage.setItem('setlog.my',JSON.stringify(S.my)); }
 });
+// 앱을 완전히 껐다가 다시 켠 경우: 진행 중이던 운동을 마지막으로 보던 시각에 '운동 완료' 처리
+(function(){ let alive=false; try{ alive=!!sessionStorage.getItem('setlog.alive'); sessionStorage.setItem('setlog.alive','1'); }catch(e){ alive=true; }
+  if(alive) return; const last=+localStorage.getItem('setlog.lastSeen')||0; let ch=false;
+  Object.values(S.logs||{}).forEach(l=>{ if(l&&l.startedAt&&!l.finishedAt&&doneSets(l)>0){ l.finishedAt=Math.max(l.startedAt+60000, last||Date.now()); if(last&&last<l.startedAt) l.finishedAt=l.startedAt+60000; ch=true; } });
+  if(ch) lsSet(JSON.stringify(S.logs)); })();
+function markSeen(){ try{ localStorage.setItem('setlog.lastSeen',String(Date.now())); }catch(e){} }
+setInterval(()=>{ if(document.visibilityState==='visible') markSeen(); },20000); markSeen();
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') markSeen(); });
+window.addEventListener('pagehide',markSeen);
 try{ const rs=JSON.parse(sessionStorage.getItem('setlog.resume')||'null'); if(rs){ sessionStorage.removeItem('setlog.resume'); if(rs.tab) S.tab=rs.tab; if(rs.date) S.date=rs.date; setTimeout(()=>scrollTo(0,rs.y||0),50); } }catch(e){}
 S.photos=[]; loadPhotos().then(()=>{ if(S.tab==='today') render(); });
 setSync('','');
