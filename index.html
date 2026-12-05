@@ -813,7 +813,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v132';
+const APP_VER='v133';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1009,7 +1009,17 @@ const SHEET_F={
  '인클라인 덤벨 플라이':'incline_db_fly',
  '체스트 프레스 머신':'chest_press_m',
  '인클라인 벤치프레스 머신':'incline_press_m',
- '디클라인 프레스 머신':'decline_press_m'
+ '디클라인 프레스 머신':'decline_press_m',
+ '체스트 플라이 머신':'chest_fly_m',
+ '케이블 크로스오버':'cable_cross',
+ '딥스':'dips',
+ '푸시업':'pushup',
+ '풀업':'pullup',
+ '친업':'chinup',
+ '와이드 그립 풀업':'wide_pullup',
+ '랫풀다운':'latpull',
+ '바벨로우':'bb_row',
+ '원암 덤벨 로우':'onearm_row'
 };
 const SHEET=Object.fromEntries(Object.entries(SHEET_F).map(([k,v])=>[k,'img/sheet/'+v+'.jpg']));
 function openSheetZoom(src){ const d=document.createElement('div'); d.className='szoom'; d.innerHTML=`<div class="szw"><img src="${src}" alt=""></div><button class="szx" aria-label="닫기">×</button><div class="szh">누르면 확대 · 다시 누르면 원래대로 · 확대 후 밀어서 이동</div>`;
