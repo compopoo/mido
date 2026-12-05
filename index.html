@@ -813,7 +813,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v133';
+const APP_VER='v134';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1019,7 +1019,17 @@ const SHEET_F={
  '와이드 그립 풀업':'wide_pullup',
  '랫풀다운':'latpull',
  '바벨로우':'bb_row',
- '원암 덤벨 로우':'onearm_row'
+ '원암 덤벨 로우':'onearm_row',
+ '시티드 케이블 로우':'seated_row',
+ '티바 로우':'tbar_row',
+ '케이블 암 풀다운':'arm_pulldown',
+ '데드리프트':'deadlift',
+ '바벨 백스쿼트':'back_squat',
+ '프론트 스쿼트':'front_squat',
+ '고블릿 스쿼트':'goblet_squat',
+ '덤벨 와이드 스쿼트':'db_wide_squat',
+ '바벨 스모 스쿼트':'sumo_squat',
+ '핵 스쿼트':'hack_squat'
 };
 const SHEET=Object.fromEntries(Object.entries(SHEET_F).map(([k,v])=>[k,'img/sheet/'+v+'.jpg']));
 function openSheetZoom(src){ const d=document.createElement('div'); d.className='szoom'; d.innerHTML=`<div class="szw"><img src="${src}" alt=""></div><button class="szx" aria-label="닫기">×</button><div class="szh">누르면 확대 · 다시 누르면 원래대로 · 확대 후 밀어서 이동</div>`;
