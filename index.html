@@ -340,7 +340,7 @@ const LIBRARY = {
   bi:['바벨컬','덤벨컬','인클라인 덤벨컬','해머컬','프리처 컬','인클라인 해머컬','케이블 로프 컬','더블 플레이트 컬','리버스 바벨컬','탑 하프 컬'],
   forearm:['바벨 리스트 컬','바벨 리버스 리스트 컬','덤벨 리스트 컬','리스트 롤러'],
   abs:['크런치','디클라인 크런치','사이드 크런치','레그레이즈','행잉 레그레이즈','에어 바이시클','AB 슬라이드','케이블 크런치','앱스 롤아웃'],
-  cardio:['스텝밀(천국의계단)','인터벌 러닝'],
+  cardio:['스텝밀(천국의계단)','인터벌 러닝','사이클(실내자전거)','로잉머신','버피'],
   warmup:['무릎 안 힙로테이션','개구리 스트레칭','세계최고 스트레칭','햄스트링 스트레칭','덩키킥(+옆)','힙 에어플레인']
 };
 const C=150, I=75; // 휴식(초): 복합관절 / 고립
@@ -466,10 +466,12 @@ function hms(ms){ const t=Math.max(0,Math.floor(ms/1000)), h=Math.floor(t/3600),
 function durLong(l){ const t=Math.floor(durMs(l)/1000), h=Math.floor(t/3600), m=Math.floor(t%3600/60), x=t%60; return (h?`${h}시간 `:'')+(h||m?`${m}분 `:'')+`${x}초`; }
 function durText(l){ const m=Math.floor(durMs(l)/60000); if(!l.startedAt) return '0분'; return m>=60? `${Math.floor(m/60)}시간 ${m%60}분` : `${m}분`; }
 setInterval(()=>{ const el=document.getElementById('elapsed'); if(!el||S.tab!=='today') return; const l=getLog(S.date); if(l&&l.startedAt&&!l.finishedAt) el.textContent=hms(durMs(l)); },1000);
-const CARDIO_FIELDS = { '스텝밀(천국의계단)': [['inc','경사도','decimal'],['spd','속도','decimal'],['min','시간','numeric','분']] };
+const CARDIO_FIELDS = { '스텝밀(천국의계단)': [['inc','경사도','decimal'],['spd','속도','decimal'],['min','시간','numeric','분']],
+  '사이클(실내자전거)': [['lv','강도','decimal'],['km','거리','decimal','km'],['min','시간','numeric','분']],
+  '로잉머신': [['lv','강도','decimal'],['m','거리','numeric','m'],['min','시간','numeric','분']] };
 function fieldsOf(e){ return CARDIO_FIELDS[e.name] || null; }
 function blankSet(e){ const f=fieldsOf(e); if(!f) return {w:'',r:'',rir:'',done:false}; const o={done:false}; f.forEach(([k])=>o[k]=''); return o; }
-function fmtSet(e,s){ const f=fieldsOf(e); if(f) return `경사 ${s.inc||'-'} · 속도 ${s.spd||'-'} · ${s.min||'-'}분`; return num(s.w)?`${s.w}×${s.r}`:`${s.r}회`; }
+function fmtSet(e,s){ const f=fieldsOf(e); if(f) return f.map(([k,lab,im,u])=>u==='분'?`${s[k]||'-'}분`:`${lab.replace('경사도','경사')} ${s[k]||'-'}${u&&s[k]?u:''}`).join(' · '); return num(s.w)?`${s.w}×${s.r}`:`${s.r}회`; }
 function newExercise(name, part, date, sets){
   const p=prevFor(name,date); const n=sets||(p?p.sets.length:3);
   const e={id:uid(),name,part,target:'',rest:restPrefs()[name]||restFor(name,part),memo:''}; const cnt = fieldsOf(e) ? (sets||1) : n;
@@ -813,7 +815,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v142';
+const APP_VER='v143';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -977,6 +979,9 @@ const GUIDE={
 '앱스 롤아웃':['복근 전체 · 코어','휠을 쥐고 무릎 꿇은 자세에서 시작','허리가 처지지 않게 멀리 굴려요','복근으로 당겨 돌아와요'],
 '스텝밀(천국의계단)':['하체 · 심폐','손잡이에 기대지 말고 상체를 세워요','발 전체로 계단을 디뎌요','경사·속도는 대화가 겨우 될 정도로'],
 '인터벌 러닝':['심폐 · 하체','빠르게(예: 1분)와 천천히(예: 2분)를 반복','처음엔 5~6회부터','시작 전 5분 워밍업, 끝나고 쿨다운'],
+'사이클(실내자전거)':['대퇴사두 · 둔근 · 햄스트링','안장 높이를 맞추고 상체를 세워요','일정한 속도로 페달을 돌려요','무릎이 안팎으로 흔들리지 않게'],
+'로잉머신':['광배 · 하체 · 둔근','다리 → 몸통 → 팔 순서로 당겨요','허리를 곧게 유지해요','돌아갈 때는 팔 → 몸통 → 다리'],
+'버피':['전신','스쿼트 → 플랭크 → 푸시업','다시 모아서 점프','허리가 처지지 않게'],
 '무릎 안 힙로테이션':['고관절 회전','앉아서 무릎을 세우고 한쪽씩 안으로 넘겨요','골반이 따라 돌지 않게','천천히 10회씩'],
 '개구리 스트레칭':['내전근 · 고관절','엎드려 무릎을 넓게 벌려요','엉덩이를 천천히 뒤로 보내요','허리는 곧게, 30초 버텨요'],
 '세계최고 스트레칭':['고관절 · 흉추 · 햄스트링','런지 자세에서 같은 쪽 팔꿈치를 바닥으로','그 팔을 하늘로 돌려 가슴을 열어요','양쪽 5회씩'],
@@ -1103,7 +1108,10 @@ const SHEET_F={
  '세계최고 스트레칭':'wgs',
  '햄스트링 스트레칭':'ham_stretch',
  '덩키킥(+옆)':'donkey',
- '힙 에어플레인':'hip_airplane'
+ '힙 에어플레인':'hip_airplane',
+ '사이클(실내자전거)':'cycle',
+ '로잉머신':'rowing',
+ '버피':'burpee'
 };
 const SHEET=Object.fromEntries(Object.entries(SHEET_F).map(([k,v])=>[k,'img/sheet/'+v+'.jpg']));
 function openSheetZoom(src){ const d=document.createElement('div'); d.className='szoom'; d.innerHTML=`<div class="szw"><img src="${src}" alt=""></div><button class="szx" aria-label="닫기">×</button><div class="szh">누르면 확대 · 다시 누르면 원래대로 · 확대 후 밀어서 이동</div>`;
