@@ -813,7 +813,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v136';
+const APP_VER='v137';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1049,7 +1049,17 @@ const SHEET_F={
  '스티프 데드리프트':'stiff_dl',
  '스모 데드리프트':'sumo_dl',
  '덤벨 원레그 데드리프트':'sl_dl',
- '힙 쓰러스트':'hip_thrust'
+ '힙 쓰러스트':'hip_thrust',
+ '힙 어브덕션 머신':'hip_abd',
+ '불스스':'bss',
+ '카프 레이즈':'calf_raise',
+ '바벨 카프 레이즈':'bb_calf',
+ '시티드 카프 레이즈 머신':'seated_calf',
+ '스미스머신 카프 레이즈':'smith_calf',
+ '원레그 카프 레이즈':'sl_calf',
+ '오버헤드 프레스':'ohp',
+ '숄더프레스':'shoulder_press',
+ '비하인드 넥 프레스':'btn_press'
 };
 const SHEET=Object.fromEntries(Object.entries(SHEET_F).map(([k,v])=>[k,'img/sheet/'+v+'.jpg']));
 function openSheetZoom(src){ const d=document.createElement('div'); d.className='szoom'; d.innerHTML=`<div class="szw"><img src="${src}" alt=""></div><button class="szx" aria-label="닫기">×</button><div class="szh">누르면 확대 · 다시 누르면 원래대로 · 확대 후 밀어서 이동</div>`;
