@@ -816,7 +816,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v150';
+const APP_VER='v151';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1744,8 +1744,9 @@ function weightChart(pts){
     <text x="${pl}" y="${H-5}" fill="#939aa6" font-size="11">${pts[0].d.slice(5).replace('-','/')} ${pts[0].v}kg</text>
     <text x="${W-pr}" y="${H-5}" fill="#939aa6" font-size="11" text-anchor="end">${pts[pts.length-1].d.slice(5).replace('-','/')} ${pts[pts.length-1].v}kg</text></svg>`;
 }
-function viewPhoto(id){
-  const list=()=>(S.photos||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.id<b.id?-1:1));
+function viewPhoto(id, order){
+  // 화면에 보이던 순서 그대로 넘겨요 (왼쪽 → 오른쪽, 위 → 아래)
+  const list=()=>{ const all=S.photos||[]; if(order) return order.map(i=>all.find(x=>x.id===i)).filter(Boolean); return all.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.id<b.id?-1:1)); };
   let L=list(), k=L.findIndex(x=>x.id===id); if(k<0) return;
   const v=document.createElement('div'); v.className='pview';
   v.innerHTML=`<div class="pvwrap"><img></div><div class="pvbar"><span class="pvinfo"></span><button class="btn sec" data-pv="del">삭제</button><button class="btn" data-pv="close">닫기</button></div>`;
@@ -1793,7 +1794,7 @@ $('#view').addEventListener('click',ev=>{
     markDiet(); render(); const el=document.querySelector(`.fq[data-m="${t.dataset.m}"][data-i="${t.dataset.i}"]`); if(el) el.focus(); }
   else if(a==='dtsug'){ const dd=draftDiet(S.date); const x=dd[t.dataset.m][+t.dataset.i]; const f=FOODS.find(z=>z[0]===t.dataset.n); if(!f) return; const wasW=isWt(x.t); x.n=f[0]; x.t=isWt(f[1])?f[1]:f[1]; x.u=String(f[3]/f[2]); if(isWt(f[1])) x.q=String(f[2]); else if(wasW||!num(x.q)) x.q='1'; x.k=String(Math.round(num(x.u)*(num(x.q)||(isWt(f[1])?0:1)))); render(); }
   else if(a==='dtphoto'){ $('#dtFile').click(); }
-  else if(a==='dtview'){ viewPhoto(t.dataset.id); }
+  else if(a==='dtview'){ viewPhoto(t.dataset.id, [...t.closest('.thumbs').querySelectorAll('[data-act=dtview]')].map(e=>e.dataset.id)); }
   else if(a==='guide'){ openGuide(t.dataset.n); }
   else if(a==='phdel'){ const id=t.dataset.id; ask('사진을 삭제할까요?','삭제한 사진은 되돌릴 수 없어요.',true).then(async ok=>{ if(!ok) return; await photoDel(id); await loadPhotos(); render(); toastMsg('사진을 삭제했어요'); }); }
   else if(a==='bmrdel'){ const from=t.dataset.from, x=bmrHist().find(y=>y.from===from); if(!x) return;
@@ -1831,7 +1832,7 @@ function updateKcalLive(){ /* 숫자만 바뀌었을 때 화면 갱신 (입력 �
 document.getElementById('sheet').addEventListener('click',ev=>{
   const g=ev.target.closest('[data-g]'); if(!g) return;
   if(g.dataset.g==='close'){ S.gallery=false; closeSheet(); }
-  else if(g.dataset.g==='view') viewPhoto(g.dataset.id);
+  else if(g.dataset.g==='view'){ const box=g.closest('.cmp,.pgrid'); viewPhoto(g.dataset.id, box?[...box.querySelectorAll('[data-g=view]')].map(e=>e.dataset.id):null); }
 });
 
 $('#view').addEventListener('pointerdown',e=>{ if(e.target.closest('.sugg')) e.preventDefault(); });
