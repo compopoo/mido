@@ -816,7 +816,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v151';
+const APP_VER='v152';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1890,6 +1890,24 @@ setSync('','');
 render();
 try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}); setTimeout(()=>navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage('warm')).catch(()=>{}),3000); }); }
+// 휴대폰 뒤로가기: 떠 있는 창(사진 확대, 확인창, 아래에서 올라온 창)을 위에서부터 하나씩 닫아요. 아무 창도 없을 때만 앱이 내려가요.
+(function(){
+  const open=()=>{ const o=[]; const sh=$('#sheet'); if(sh&&!sh.classList.contains('hidden')) o.push('sheet');
+    if(document.querySelector('.pview')) o.push('pview'); if(!$('#modal').classList.contains('hidden')) o.push('modal');
+    if(document.querySelector('.szoom')) o.push('szoom'); return o; };
+  let depth=0, skip=0;
+  const sync=()=>{ const n=open().length;
+    if(n>depth){ for(let i=depth;i<n;i++) history.pushState({ov:i+1},''); depth=n; }
+    else if(n<depth){ const k=depth-n; depth=n; skip++; history.go(-k); } };
+  const closeTop=()=>{ const o=open(); const top=o[o.length-1];
+    if(top==='szoom') document.querySelector('.szoom').remove();
+    else if(top==='modal') $('#mNo').click();
+    else if(top==='pview'){ const b=document.querySelector('.pview [data-pv=close]'); if(b) b.click(); else document.querySelector('.pview').remove(); }
+    else if(top==='sheet') closeSheet(); };
+  window.addEventListener('popstate',()=>{ if(skip){ skip--; return; } if(depth>0){ depth--; closeTop(); } });
+  const mo=new MutationObserver(()=>setTimeout(sync,0));
+  mo.observe(document.body,{childList:true}); mo.observe($('#sheet'),{attributes:true,attributeFilter:['class']}); mo.observe($('#modal'),{attributes:true,attributeFilter:['class']});
+})();
 // 새 버전 확인: 새 버전이 있으면, 입력 중이 아닐 때 조용히 적용
 let updPending=false;
 function safeToReload(){
