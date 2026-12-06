@@ -533,7 +533,7 @@ function prevFor(name, before){
 
 /* ---------- 오늘 화면 ---------- */
 function bodyPhotoCard(date){
-  const ph=(S.photos||[]).filter(p=>p.date===date);
+  const ph=(S.photos||[]).filter(p=>p.date===date).reverse();   // 최신 사진이 왼쪽
   return `<div class="sec-title">눈바디</div><div class="card">
     <input type="file" id="dtFile" accept="image/*" class="hidden">
     <div class="thumbs" style="margin-top:0">${ph.map(p=>`<span class="ph lp"><img src="${p.data}" data-act="dtview" data-id="${p.id}"><button class="lpx" data-act="phdel" data-id="${p.id}" aria-label="삭제">×</button></span>`).join('')}<button class="addph" data-act="dtphoto" aria-label="사진 추가">+</button></div>
@@ -816,7 +816,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v152';
+const APP_VER='v153';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1720,7 +1720,7 @@ function shrink(file){ return new Promise((res,rej)=>{ const u=URL.createObjectU
   img.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('img')); }; img.src=u; }); }
 
 // 위 줄이 최신, 각 줄은 왼쪽→오른쪽으로 시간순 (맨 아래 왼쪽이 가장 과거)
-function galleryOrder(ps){ const rows=[]; for(let e=ps.length;e>0;e-=3) rows.push(ps.slice(Math.max(0,e-3),e)); return rows.flat(); }
+function galleryOrder(ps){ return ps.slice().reverse(); }   // 최신 사진이 왼쪽 위, 오른쪽·아래로 갈수록 예전
 function openGallery(){
   const ps=S.photos||[]; const wts=allLogs().filter(l=>num(l.diet&&l.diet.wt)).map(l=>({d:l.date,v:num(l.diet.wt)}));
   let h=`<div class="sheet-in tall"><div class="sheet-top"><b>눈바디 모아보기</b><button class="x" data-g="close">×</button></div>`;
