@@ -144,6 +144,7 @@
   .bmrchip{white-space:nowrap;display:inline-block;padding:2px 4px;border-radius:8px}
   .lp{position:relative} .lp.editing{background:var(--card2)} .ph{flex:none;display:block;border-radius:10px} .ph img{display:block}
   .lpx{display:none;position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;background:#e5484d;color:#fff;border:2px solid #fff;font-size:13px;font-weight:700;line-height:1;padding:0;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.2);z-index:2}
+  .gph2{border-radius:10px} .gph2.editing img{opacity:.85}
   .lp.editing .lpx{display:flex} .bmrchip.editing{padding:4px 14px 2px 6px} .ph.editing img{opacity:.85}
   .gph{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px} .gph.one{grid-template-columns:1fr}
   .gph figure{margin:0;position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -820,7 +821,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v159';
+const APP_VER='v160';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1733,9 +1734,9 @@ function openGallery(){
   if(!ps.length) h+=`<div class="empty-note">아직 사진이 없어요.<br>운동 탭 아래 "+ 사진 추가"로 기록해 보세요.</div>`;
   else {
     if(ps.length>=2){ const a=ps[0], b=ps[ps.length-1];
-      const fig=(p,t)=>`<figure><div class="cmpt"><b>${t}</b><span>${p.date.slice(5).replace('-','/')}${weightFor(p.date)?` · ${weightFor(p.date)}kg`:''}</span></div><img src="${p.data}" data-g="view" data-id="${p.id}"></figure>`;
+      const fig=(p,t)=>`<figure><div class="cmpt"><b>${t}</b><span>${p.date.slice(5).replace('-','/')}${weightFor(p.date)?` · ${weightFor(p.date)}kg`:''}</span></div><div class="lp gph2"><img src="${p.data}" data-g="view" data-id="${p.id}"><button class="lpx" data-g="phdel" data-id="${p.id}" aria-label="삭제">×</button></div></figure>`;
       h+=`<div class="cmp" style="margin-top:6px">${fig(a,'처음')}<div class="cmpvs">vs</div>${fig(b,'최근')}</div>`; }
-    h+=`<div class="lbl" style="margin-top:12px">전체 사진</div><div class="pgrid">${galleryOrder(ps).map(p=>`<figure><img src="${p.data}" data-g="view" data-id="${p.id}"><figcaption>${p.date.slice(5).replace('-','/')}</figcaption></figure>`).join('')}</div>`;
+    h+=`<div class="lbl" style="margin-top:12px">전체 사진</div><div class="pgrid">${galleryOrder(ps).map(p=>`<figure><div class="lp gph2"><img src="${p.data}" data-g="view" data-id="${p.id}"><button class="lpx" data-g="phdel" data-id="${p.id}" aria-label="삭제">×</button></div><figcaption>${p.date.slice(5).replace('-','/')}</figcaption></figure>`).join('')}</div>`;
   }
   h+=`</div>`;
   const sh=$('#sheet'); sh.innerHTML=h; sh.classList.remove('top'); sh.classList.remove('hidden'); document.body.style.overflow='hidden'; S.gallery=true;
@@ -1862,6 +1863,7 @@ function updateKcalLive(){ /* 숫자만 바뀌었을 때 화면 갱신 (입력 �
 document.getElementById('sheet').addEventListener('click',ev=>{
   const g=ev.target.closest('[data-g]'); if(!g) return;
   if(g.dataset.g==='close'){ S.gallery=false; closeSheet(); }
+  else if(g.dataset.g==='phdel'){ const id=g.dataset.id; ask('사진을 삭제할까요?','삭제한 사진은 되돌릴 수 없어요.',true).then(async ok=>{ if(!ok) return; await photoDel(id); await loadPhotos(); openGallery(); render(); toastMsg('사진을 삭제했어요'); }); }
   else if(g.dataset.g==='view'){ const box=g.closest('.cmp,.pgrid'); viewPhoto(g.dataset.id, box?[...box.querySelectorAll('[data-g=view]')].map(e=>e.dataset.id):null); }
 });
 
