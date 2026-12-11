@@ -633,13 +633,14 @@ function renderHistory(){
   const cell=(ds,inMonth)=>{ const dd=parse(ds), wd=dd.getDay(), l=byDate[ds];
     const done=saved(l), ps=l&&l.exercises.length? partsOf(l).filter(p=>!['warmup','cardio'].includes(p)) : [];
     const dly=!!(l&&l.daily&&(l.daily.push.some(v=>v!=='')||puTotal(l.date,l.daily.pullup)>0||num(runOf(l).km)));
-    const chips=ps.map(p=>`<span class="plab ${done?'':'plan'}" style="${done?`background:var(--${p})`:''}">${esc(PARTS[p]||p)}</span>`).join('')+(dly?`<span class="plab dly">루틴</span>`:'');
+    const arm=ps.includes('bi')&&ps.includes('tri'); const ps2=arm? ps.filter(p=>p!=='bi').map(p=>p==='tri'?'arm':p) : ps;   // 이두·삼두는 한 칸으로
+    const chips=ps2.map(p=>`<span class="plab ${done?'':'plan'}" style="${done?`background:${p==='arm'?'linear-gradient(90deg,var(--bi),var(--tri))':`var(--${p})`}`:''}">${p==='arm'?'이두삼두':esc(PARTS[p]||p)}</span>`).join('')+(dly?`<span class="plab dly">루틴</span>`:'');
     const cls=[wd===6&&!isHoli(ds)?'sat':'', wd===0||isHoli(ds)?'sun':'', ds===todayStr()?'today':'', ds===S.calSel?'sel':'', inMonth?'':'out'].join(' ');
     return `<div class="c ${cls}" ${inMonth?`data-act="calsel" data-d="${ds}"`:''}><span class="num">${dd.getDate()}</span>${inMonth?chips:''}</div>`; };
   for(let i=lead;i>0;i--) h+=cell(ymd(new Date(y,mo-1,1-i)),false);
   for(let d=1; d<=days; d++) h+=cell(`${m}-${String(d).padStart(2,'0')}`,true);
   const tail=(7-(lead+days)%7)%7; for(let i=1;i<=tail;i++) h+=cell(ymd(new Date(y,mo,i)),false);
-  h += `</div><div class="legend" style="margin-top:10px"><span style="color:var(--chest)">●</span> 가슴 &nbsp; <span style="color:var(--back)">●</span> 등 &nbsp; <span style="color:var(--legs)">●</span> 하체 &nbsp; <span style="color:var(--shoulder)">●</span> 어깨 &nbsp; <span style="color:var(--tri)">●</span> 삼두 &nbsp; <span style="color:var(--bi)">●</span> 이두 &nbsp; <span style="color:#22c55e">●</span> 루틴</div></div>`;
+  h += `</div><div class="legend" style="margin-top:10px"><span style="color:var(--chest)">●</span> 가슴 &nbsp; <span style="color:var(--back)">●</span> 등 &nbsp; <span style="color:var(--legs)">●</span> 하체 &nbsp; <span style="color:var(--shoulder)">●</span> 어깨 &nbsp; <span style="color:var(--tri)">●</span> 이두삼두 &nbsp; <span style="color:#22c55e">●</span> 루틴</div></div>`;
   h += dayDetail(S.calSel, byDate[S.calSel]);
   const month = logs.filter(l=>l.date.startsWith(m) && (l.exercises.length || (l.daily&&(l.daily.push.some(v=>v!=='')||puTotal(l.date,l.daily.pullup)>0||num(runOf(l).km))))).reverse();
   h += `<div class="sec-title">이번 달 기록 ${month.length}일</div><div class="card">`;
@@ -819,7 +820,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v158';
+const APP_VER='v159';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
