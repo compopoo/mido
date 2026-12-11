@@ -124,7 +124,7 @@
   .cal .c.today .num{font-weight:700;text-decoration:underline;text-decoration-color:#16a34a;text-decoration-thickness:2.5px;text-underline-offset:4px}
   .cal .c.sel{box-shadow:inset 0 0 0 1.5px #16a34a;border-radius:6px}
   .cal .c .plab{font-size:10px;font-weight:700;border-radius:5px;padding:1px 4px;color:#111;max-width:100%;overflow:hidden;white-space:nowrap}
-  .cal .c{gap:2px} .cal .c .plab{font-size:9.5px;line-height:1.35} .cal .c .plab.dly{background:#fde2ec;color:#c2255c}
+  .cal .c{gap:2px} .cal .c .plab{font-size:9.5px;line-height:1.35} .cal .c .plab.dly{background:#ede4ff;color:#7048c8}
   .cal .c .plab.plan{background:none;border:1px dashed var(--dim);color:var(--sub)}
   .hist-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
   .hist-item:last-child{border-bottom:none}
@@ -642,7 +642,7 @@ function renderHistory(){
   for(let i=lead;i>0;i--) h+=cell(ymd(new Date(y,mo-1,1-i)),false);
   for(let d=1; d<=days; d++) h+=cell(`${m}-${String(d).padStart(2,'0')}`,true);
   const tail=(7-(lead+days)%7)%7; for(let i=1;i<=tail;i++) h+=cell(ymd(new Date(y,mo,i)),false);
-  h += `</div><div class="legend" style="margin-top:10px"><span style="color:var(--chest)">●</span> 가슴 &nbsp; <span style="color:var(--back)">●</span> 등 &nbsp; <span style="color:var(--legs)">●</span> 하체 &nbsp; <span style="color:#b8bec8">●</span> 기타 &nbsp; <span style="color:#f06595">●</span> 루틴</div></div>`;
+  h += `</div><div class="legend" style="margin-top:10px;display:flex;align-items:center"><span><span style="color:var(--chest)">●</span> 가슴 &nbsp; <span style="color:var(--back)">●</span> 등 &nbsp; <span style="color:var(--legs)">●</span> 하체 &nbsp; <span style="color:#b8bec8">●</span> 기타</span><span style="margin-left:auto"><span style="color:#a78bfa">●</span> 루틴</span></div></div>`;
   h += dayDetail(S.calSel, byDate[S.calSel]);
   const month = logs.filter(l=>l.date.startsWith(m) && (l.exercises.length || (l.daily&&(l.daily.push.some(v=>v!=='')||puTotal(l.date,l.daily.pullup)>0||num(runOf(l).km))))).reverse();
   h += `<div class="sec-title">이번 달 기록 ${month.length}일</div><div class="card">`;
@@ -822,7 +822,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v162';
+const APP_VER='v163';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
