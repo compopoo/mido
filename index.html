@@ -821,7 +821,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v165';
+const APP_VER='v166';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1387,7 +1387,7 @@ $('#view').addEventListener('click',ev=>{
   const t=ev.target.closest('[data-act]'); if(!t) return;
   const a=t.dataset.act, ei=+t.dataset.ei, si=+t.dataset.si;
   if(a!=='delex') S.armed=null;
-  if(a==='day'){ S.date=addDays(S.date,+t.dataset.n); render(); return; }
+  if(a==='day'){ S.date=addDays(S.date,7*(+t.dataset.n)); render(); return; }   // 화살표는 한 주씩
   if(a==='goto-today'){ S.date=todayStr(); render(); return; }
   if(a==='done'){
     const l=ensureLog(S.date), e=l.exercises[ei], s=e.sets[si];
