@@ -160,10 +160,9 @@
   .gpdel{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:14px;line-height:1;padding:0}
   .gsheet{display:block;width:100%;border-radius:14px;border:1px solid var(--line);background:#fff;margin-top:4px;cursor:zoom-in}
   .szoom{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center}
-  .szoom .szw{width:100%;height:100%;overflow:auto;display:flex;flex-direction:column;justify-content:center;-webkit-overflow-scrolling:touch}
+  .szoom .szw{width:100%;height:100%;overflow:hidden;display:flex;flex-direction:column;justify-content:center;touch-action:none}
   .szoom .szbar{display:flex;justify-content:flex-end;padding:10px 12px} .szoom.big .szbar{display:none}
-  .szoom img{width:100%;height:auto;display:block;margin:0;background:#fff}
-  .szoom.big .szw{display:block} .szoom.big img{width:260%;max-width:none}
+  .szoom img{width:100%;height:auto;display:block;margin:0;background:#fff;transform-origin:center center;position:relative;z-index:1}
   .szoom .szx{padding:10px 18px}
   .gbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px} .gbtns a{display:block;text-align:center;text-decoration:none;padding:13px 6px;box-sizing:border-box}
   .gpts{margin:0 0 14px;padding-left:20px;line-height:1.65;font-size:14.5px} .gpts li{margin-bottom:6px}
@@ -822,7 +821,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v164';
+const APP_VER='v165';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1122,9 +1121,27 @@ const SHEET_F={
 };
 const SHEET=Object.fromEntries(Object.entries(SHEET_F).map(([k,v])=>[k,'img/sheet/'+v+'.webp']));
 function openSheetZoom(src){ const d=document.createElement('div'); d.className='szoom'; d.innerHTML=`<div class="szw"><img src="${src}" alt=""><div class="szbar"><button class="btn szx">닫기</button></div></div>`;
-  document.body.appendChild(d); const w=d.querySelector('.szw'), img=d.querySelector('img'); let big=false;
-  img.addEventListener('click',e=>{ const r=img.getBoundingClientRect(); const fx=(e.clientX-r.left)/r.width, fy=(e.clientY-r.top)/r.height; big=!big; d.classList.toggle('big',big);
-      if(big) requestAnimationFrame(()=>{ w.scrollLeft=fx*img.offsetWidth-w.clientWidth/2; w.scrollTop=fy*img.offsetHeight-w.clientHeight/2; }); });
+  document.body.appendChild(d); const w=d.querySelector('.szw'), img=d.querySelector('img');
+  // 두 손가락으로 벌리기 / 한 번 누르기로 확대, 확대 중엔 손가락으로 밀어서 이동
+  const Z={s:1,x:0,y:0};
+  const lim=()=>({X:Math.max(0,(img.offsetWidth*Z.s-w.clientWidth)/2), Y:Math.max(0,(img.offsetHeight*Z.s-w.clientHeight)/2)});
+  const clamp=()=>{ const m=lim(); Z.x=Math.max(-m.X,Math.min(m.X,Z.x)); Z.y=Math.max(-m.Y,Math.min(m.Y,Z.y)); };
+  const paint=(anim)=>{ img.style.transition=anim?'transform .2s':'none'; img.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`; d.classList.toggle('big',Z.s>1.01); };
+  const zoomAt=(cx,cy,ns)=>{ const r=w.getBoundingClientRect(); const px=cx-r.left-r.width/2, py=cy-r.top-r.height/2; const f=ns/Z.s; Z.x=px-(px-Z.x)*f; Z.y=py-(py-Z.y)*f; Z.s=ns; clamp(); };
+  let mode='', sx=0, sy=0, x0=0, y0=0, pd=0, ps=1, moved=false;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  w.addEventListener('touchstart',e=>{ if(e.target.closest('.szbar')) return; moved=false;
+    if(e.touches.length===2){ mode='pinch'; pd=dist(e.touches); ps=Z.s; return; }
+    if(e.touches.length===1){ mode='pan'; sx=e.touches[0].clientX; sy=e.touches[0].clientY; x0=Z.x; y0=Z.y; } },{passive:true});
+  w.addEventListener('touchmove',e=>{ if(!mode) return; e.preventDefault();
+    if(mode==='pinch'&&e.touches.length===2){ const cx=(e.touches[0].clientX+e.touches[1].clientX)/2, cy=(e.touches[0].clientY+e.touches[1].clientY)/2;
+      zoomAt(cx,cy,Math.max(1,Math.min(5,ps*dist(e.touches)/pd))); paint(); moved=true; return; }
+    if(mode==='pan'&&e.touches.length===1){ const mx=e.touches[0].clientX-sx, my=e.touches[0].clientY-sy; if(Math.abs(mx)+Math.abs(my)>8) moved=true;
+      if(Z.s>1.01){ Z.x=x0+mx; Z.y=y0+my; clamp(); paint(); } } },{passive:false});
+  w.addEventListener('touchend',e=>{ if(e.touches.length===1&&mode==='pinch'){ mode='pan'; sx=e.touches[0].clientX; sy=e.touches[0].clientY; x0=Z.x; y0=Z.y; return; }
+    if(e.touches.length) return; if(mode==='pinch'&&Z.s<1.05){ Z.s=1; Z.x=0; Z.y=0; paint(true); } mode=''; if(moved) d._mv=Date.now(); });
+  img.addEventListener('click',e=>{ if(d._mv&&Date.now()-d._mv<350) return;
+    if(Z.s>1.01){ Z.s=1; Z.x=0; Z.y=0; } else zoomAt(e.clientX,e.clientY,2.6); paint(true); });
   d.querySelector('.szx').onclick=()=>d.remove(); }
 function openGuide(n){
   const G=GUIDE[n], X=GUIDE_X[n], p=partOfName(n), yt='https://www.youtube.com/results?search_query='+encodeURIComponent(n+' 자세');
