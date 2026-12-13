@@ -168,6 +168,13 @@
   .gbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px} .gbtns a{display:block;text-align:center;text-decoration:none;padding:13px 6px;box-sizing:border-box}
   .gpts{margin:0 0 14px;padding-left:20px;line-height:1.65;font-size:14.5px} .gpts li{margin-bottom:6px}
   .prow .pn{display:inline-block;min-width:2.3em}
+  .wkset{padding:12px 14px}
+  .wkset .hd{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--dim);margin-bottom:6px}
+  .wkrow{display:grid;grid-template-columns:3.2em 1fr 4.6em;align-items:center;gap:8px;font-size:13.5px;margin:5px 0}
+  .wkrow .g{position:relative;height:8px;border-radius:5px;background:var(--card2);overflow:hidden}
+  .wkrow .g .band{position:absolute;top:0;bottom:0;background:#d6f2df}
+  .wkrow .g .fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+  .wkrow b{font-family:"JetBrains Mono",monospace;text-align:right;font-size:13.5px}
   .legend{font-size:12px;color:var(--dim);margin-top:4px} .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 4px 0 8px;vertical-align:-1px} .legend i:first-child{margin-left:0}
   select.full{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;outline:none}
   .ai{white-space:pre-wrap;line-height:1.7;font-size:14px;color:var(--text);margin-top:10px}
@@ -546,6 +553,17 @@ function bodyPhotoCard(date){
     <button class="ghost" style="width:100%;margin-top:12px" data-act="dtgallery">눈바디 모아보기 ${(S.photos||[]).length?`(${S.photos.length}장)`:''}</button>
   </div>`;
 }
+function weekSetsCard(date,l){
+  const parts=[...new Set(l.exercises.map(e=>e.part).filter(p=>STAT_PARTS.includes(p)))];
+  if(!parts.length) return '';
+  const ws=weekStart(date), cnt={}; parts.forEach(p=>cnt[p]=0);
+  for(let i=0;i<7;i++){ const d=addDays(ws,i); const x=d===date?l:(getLog(d)||S.logs[d]);
+    if(!x||(d!==date&&!saved(x))) continue;
+    x.exercises.forEach(e=>{ if(cnt[e.part]!==undefined) cnt[e.part]+=e.sets.filter(s=>s.done).length; }); }
+  const MAX=24;
+  return `<div class="card wkset"><div class="hd"><span>이번 주 부위별 세트</span><span>목표 10~20</span></div>${parts.map(p=>{ const n=cnt[p], col=n>20?'var(--warn)':n>=10?'var(--ok)':'var(--'+p+')';
+    return `<div class="wkrow"><span>${PARTS[p]}</span><div class="g"><div class="band" style="left:${10/MAX*100}%;width:${10/MAX*100}%"></div><div class="fill" style="width:${Math.min(n,MAX)/MAX*100}%;background:${col}"></div></div><b style="color:${col}">${n}<span class="muted" style="font-size:11.5px"> 세트</span></b></div>`; }).join('')}</div>`;
+}
 function renderToday(){
   const date=S.date, l=viewLog(date), d=parse(date);
   const isToday = date===todayStr();
@@ -558,7 +576,7 @@ ${weekStrip(date)}${l.finishedAt?`<div class="card finished top"><span>오늘 �
     h += `<div class="card rest-day"><b>오늘의 운동</b>내 운동에서 오늘 할 운동을 골라 추가하세요.
       <button class="btn" style="margin-top:16px;width:100%;padding:13px" data-act="pick">+ 운동 추가</button></div>`;
   } else {
-    h += `<div class="card summary"><div><b>${doneSets(l)}</b><span>완료 세트</span></div><div><b>${Math.round(volume(l)).toLocaleString()}</b><span>볼륨(kg)</span></div><div><b id="elapsed" class="${l.startedAt&&!l.finishedAt?'live':''}">${l.startedAt?hms(durMs(l)):'0:00'}</b><span>총 운동시간</span></div></div>`;
+    h += `<div class="card summary"><div><b>${doneSets(l)}</b><span>완료 세트</span></div><div><b>${Math.round(volume(l)).toLocaleString()}</b><span>볼륨(kg)</span></div><div><b id="elapsed" class="${l.startedAt&&!l.finishedAt?'live':''}">${l.startedAt?hms(durMs(l)):'0:00'}</b><span>총 운동시간</span></div></div>${weekSetsCard(date,l)}`;
     l.exercises.forEach((e,ei)=>{ h += exCard(e,ei,date); });
     h += `<button class="btn sec" style="width:100%;padding:13px;margin-bottom:12px" data-act="pick">+ 운동 추가</button>
       <div class="ctrl">
@@ -829,7 +847,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v174';
+const APP_VER='v175';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
