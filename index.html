@@ -335,7 +335,7 @@ PART_ORDER.push('abs','forearm','full','cardio','warmup');
 const STAT_PARTS = ['chest','back','legs','shoulder','tri','bi'];
 const LIBRARY = {
   chest:['벤치프레스','인클라인 벤치프레스','디클라인 벤치프레스','덤벨 벤치프레스','인클라인 덤벨 벤치프레스','덤벨 플라이','인클라인 덤벨 플라이','체스트 프레스 머신','인클라인 벤치프레스 머신','디클라인 프레스 머신','체스트 플라이 머신','케이블 크로스오버','딥스','푸시업'],
-  back:['풀업','친업','와이드 그립 풀업','랫풀다운','바벨로우','원암 덤벨 로우','시티드 케이블 로우','티바 로우','케이블 암 풀다운','데드리프트','로잉머신','하이로우 머신'],
+  back:['풀업','친업','와이드 그립 풀업','랫풀다운','바벨로우','원암 덤벨 로우','시티드 케이블 로우','티바 로우','케이블 암 풀다운','데드리프트','로잉머신','하이로우 머신','원 암 하이로우 머신'],
   legs:['바벨 백스쿼트','프론트 스쿼트','고블릿 스쿼트','덤벨 와이드 스쿼트','바벨 스모 스쿼트','핵 스쿼트','브이 스쿼트','시시 스쿼트','밴드 스쿼트','레그 프레스','레그 익스텐션','레그 컬','라잉 레그 컬','시티드 레그 컬','런지','워킹 런지','스플릿 런지','런지 니킥','스미스머신 런지','덤벨 불가리안 스플릿 스쿼트','하이퍼 백 익스텐션','루마니안 데드리프트','스티프 데드리프트','스모 데드리프트','덤벨 원레그 데드리프트','힙 쓰러스트','힙 어브덕션 머신','불스스','카프 레이즈','바벨 카프 레이즈','시티드 카프 레이즈 머신','스미스머신 카프 레이즈','원레그 카프 레이즈','사이클(실내자전거)'],
   shoulder:['오버헤드 프레스','숄더프레스','비하인드 넥 프레스','덤벨 프론트 레이즈','케이블 프론트 레이즈','사이드 레터럴 레이즈','케이블 레터럴 레이즈','머신 사이드 레이즈','리어델트','리버스 펙덱 플라이','벤트오버 레터럴 레이즈','페이스 풀'],
   tri:['케이블 푸시다운','오버헤드 익스텐션','케이블 오버헤드 익스텐션','인클라인 오버헤드 익스텐션','라잉 덤벨 익스텐션','스컬크러셔','내로우 그립 벤치프레스','덤벨 킥백'],
@@ -474,7 +474,9 @@ const CARDIO_FIELDS = { '스텝밀(천국의계단)': [['inc','경사도','decim
   '로잉머신': [['lv','강도','decimal'],['m','거리','numeric','m'],['min','시간','numeric','분']] };
 function fieldsOf(e){ return CARDIO_FIELDS[e.name] || null; }
 function blankSet(e){ const f=fieldsOf(e); if(!f) return {w:'',r:'',rir:'',done:false}; const o={done:false}; f.forEach(([k])=>o[k]=''); return o; }
-function fmtSet(e,s){ const f=fieldsOf(e); if(f) return f.map(([k,lab,im,u])=>u==='분'?`${s[k]||'-'}분`:`${lab.replace('경사도','경사')} ${s[k]||'-'}${u&&s[k]?u:''}`).join(' · '); return num(s.w)?`${s.w}×${s.r}`:`${s.r}회`; }
+const isOneArm=n=>/원\s?암/.test(n||'');   // 원암 운동은 왼쪽·오른쪽 무게를 따로
+const wTxt=(e,s)=>isOneArm(e.name)&&(s.w2||'')!==''&&s.w2!==s.w?`${s.w||'-'}/${s.w2}`:`${s.w||'-'}`;
+function fmtSet(e,s){ const f=fieldsOf(e); if(f) return f.map(([k,lab,im,u])=>u==='분'?`${s[k]||'-'}분`:`${lab.replace('경사도','경사')} ${s[k]||'-'}${u&&s[k]?u:''}`).join(' · '); return (num(s.w)||num(s.w2))?`${wTxt(e,s)}×${s.r}`:`${s.r}회`; }
 function newExercise(name, part, date, sets){
   const p=prevFor(name,date); const n=sets||(p?p.sets.length:3);
   const e={id:uid(),name,part,target:'',rest:restPrefs()[name]||restFor(name,part),memo:''}; const cnt = fieldsOf(e) ? (sets||1) : n;
@@ -503,7 +505,7 @@ function hasContent(l){
   return l.exercises.length>0 || hasDiet(l) || l.daily.push.some(v=>v!=='') || puTotal(l.date,l.daily.pullup)>0 || !!num(runOf(l).km) || (l.memo||'').trim()!=='';
 }
 function doneSets(l){ return l.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0); }
-function volume(l){ return l.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).reduce((b,s)=>b+(num(s.w)||0)*(num(s.r)||0),0),0); }
+function volume(l){ return l.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).reduce((b,s)=>b+((num(s.w)||0)+(isOneArm(e.name)?(num(s.w2)||num(s.w)||0):0))*(num(s.r)||0),0),0); }
 
 /* ---------- 저장 (이 기기) ---------- */
 function touch(date){
@@ -584,8 +586,9 @@ ${weekStrip(date)}${l.finishedAt?`<div class="card finished top"><span>오늘 �
 function exCard(e,ei,date){
   const prev = prevFor(e.name, date);
   const F=fieldsOf(e);
-  const best = F?0:Math.max(0,...e.sets.filter(s=>s.done).map(s=>e1rm(num(s.w),num(s.r))));
-  const prevTxt = prev ? `<b>지난번 ${parse(prev.date).getMonth()+1}/${parse(prev.date).getDate()}</b> · ${prev.sets.map(s=>F?fmtSet(e,s):`${s.w||'-'}×${s.r||'-'}`).join('  ')}` : '첫 기록이에요';
+  const OA=!F&&isOneArm(e.name);
+  const best = F?0:Math.max(0,...e.sets.filter(s=>s.done).map(s=>e1rm(Math.max(num(s.w)||0,num(s.w2)||0),num(s.r))));
+  const prevTxt = prev ? `<b>지난번 ${parse(prev.date).getMonth()+1}/${parse(prev.date).getDate()}</b> · ${prev.sets.map(s=>F?fmtSet(e,s):`${wTxt(e,s)}×${s.r||'-'}`).join('  ')}` : '첫 기록이에요';
   const armed = S.armed===e.id;
   return `<div class="card" data-ex="${ei}">
     <div class="ex-head"><div class="ex-name"><span class="tag" style="background:var(--${e.part})">${PARTS[e.part]||''}</span>${esc(e.name)}
@@ -593,13 +596,14 @@ function exCard(e,ei,date){
       <button class="gbtn" data-act="guide" data-n="${esc(e.name)}" aria-label="자세 보기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2"/><path d="M12 7.5v7M7 10.5l5-1.5 5 1.5M9 21l3-6.5 3 6.5"/></svg></button>
       <button class="x" data-act="delex" data-ei="${ei}">×</button></div>
     <div class="prev">${prevTxt}</div>
-    ${F?`<div class="shead c3"><span>#</span>${F.map(f=>`<span>${f[1]}</span>`).join('')}<span></span></div>`:`<div class="shead"><span>#</span><span>무게</span><span>횟수</span><span></span></div>`}
+    ${F?`<div class="shead c3"><span>#</span>${F.map(f=>`<span>${f[1]}</span>`).join('')}<span></span></div>`:(OA?`<div class="shead c3"><span>#</span><span>왼쪽</span><span>오른쪽</span><span>횟수</span><span></span></div>`:`<div class="shead"><span>#</span><span>무게</span><span>횟수</span><span></span></div>`)}
     <div class="sets">${e.sets.map((s,si)=>{
       const p = prev && (prev.sets[si]||prev.sets[prev.sets.length-1]);
       if(F) return `<div class="srow c3 ${s.done?'done':''}"><div class="n">${si+1}</div>${F.map(([k,lab,im,u])=>`<div class="unit" data-u="${u||''}"><input inputmode="${im}" value="${esc(s[k]||'')}" placeholder="${p&&p[k]?esc(p[k]):''}" data-in="cf" data-f="${k}" data-ei="${ei}" data-si="${si}"></div>`).join('')}<button class="chk" data-act="done" data-ei="${ei}" data-si="${si}">✓</button></div>`;
-      return `<div class="srow ${s.done?'done':''}">
+      return `<div class="srow ${OA?'c3':''} ${s.done?'done':''}">
         <div class="n">${si+1}</div>
         <div class="unit" data-u="kg"><input inputmode="decimal" value="${esc(s.w)}" placeholder="${p?esc(p.w):''}" data-in="w" data-ei="${ei}" data-si="${si}"></div>
+        ${OA?`<div class="unit" data-u="kg"><input inputmode="decimal" value="${esc(s.w2||'')}" placeholder="${p?esc(p.w2||p.w||''):''}" data-in="w2" data-ei="${ei}" data-si="${si}"></div>`:''}
         <div class="unit" data-u="회"><input inputmode="numeric" value="${esc(s.r)}" placeholder="${p?esc(p.r):''}" data-in="r" data-ei="${ei}" data-si="${si}"></div>
         <button class="chk" data-act="done" data-ei="${ei}" data-si="${si}">✓</button></div>`;}).join('')}</div>
     <input class="exmemo" data-in="exmemo" data-ei="${ei}" value="${esc(e.memo||'')}" placeholder="${prev&&prev.memo?'지난 메모: '+esc(prev.memo):'메모 (자세, 느낌, 다음에 바꿀 점)'}">
@@ -783,7 +787,7 @@ function renderStats(){
 }
 function progChart(name){
   const pts = allLogs().filter(saved).map(l=>{ const e=l.exercises.find(x=>x.name===name); if(!e) return null;
-    const best=Math.max(0,...e.sets.filter(s=>s.done).map(s=>e1rm(num(s.w),num(s.r)))); return best?{d:l.date,v:best}:null; }).filter(Boolean);
+    const best=Math.max(0,...e.sets.filter(s=>s.done).map(s=>e1rm(Math.max(num(s.w)||0,num(s.w2)||0),num(s.r)))); return best?{d:l.date,v:best}:null; }).filter(Boolean);
   if (!pts.length) return '';
   const W=480,H=180,pl=38,pr=12,pt=16,pb=26;
   const vs=pts.map(p=>p.v), lo=Math.floor(Math.min(...vs)*0.95), hi=Math.ceil(Math.max(...vs)*1.05)||1;
@@ -810,7 +814,7 @@ function claudeText(days){
   logs.forEach(l=>{ const d=parse(l.date);
     t += `\n${l.date}(${DOW[d.getDay()]}) ${titleOf(l)}${l.finishedAt?` · 운동 시간 ${durText(l)}`:''}\n`;
     (saved(l)?l.exercises:[]).filter(e=>e.sets.some(s=>s.done)).forEach(e=>{
-      t += `- ${e.name}[${PARTS[e.part]||''}]: ${e.sets.filter(s=>s.done).map(s=>fieldsOf(e)?fmtSet(e,s):`${s.w||0}x${s.r}`).join(', ')}${(e.memo||'').trim()?` / 메모: ${e.memo.trim()}`:''}\n`; });
+      t += `- ${e.name}[${PARTS[e.part]||''}]: ${e.sets.filter(s=>s.done).map(s=>fieldsOf(e)?fmtSet(e,s):`${isOneArm(e.name)?wTxt(e,s):(s.w||0)}x${s.r}`).join(', ')}${(e.memo||'').trim()?` / 메모: ${e.memo.trim()}`:''}\n`; });
     const p=l.daily.push.filter(v=>v!==''); if(p.length) t+=`- 푸시업: ${p.join('/')}\n`;
     { const ps=puSummary(l.date,l.daily.pullup); if(ps) t+=`- 풀업: ${ps}\n`; }
     if(num(runOf(l).km)) t+=`- ${runSummary(runOf(l))}\n`;
@@ -824,7 +828,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v168';
+const APP_VER='v169';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -906,6 +910,7 @@ const GUIDE={
 '랫풀다운':['광배 · 이두','가슴을 살짝 내밀고 상체 10~20도 뒤로','바를 윗가슴(쇄골)으로 당겨요','팔이 아니라 팔꿈치로 당기는 느낌, 올라갈 땐 천천히'],
 '바벨로우':['등 전체 · 광배','엉덩이를 뒤로 빼고 상체 45도 정도로 숙여요','허리는 곧게, 바를 배꼽 쪽으로 당겨요','상체 반동을 쓰지 않아요'],
 '원암 덤벨 로우':['광배','벤치에 한 손·한 무릎을 대고 등은 평평하게','덤벨을 골반 쪽으로 호를 그리며 당겨요','몸통을 돌리지 말고 견갑까지 끝까지 늘려요'],
+'원 암 하이로우 머신':['광배 · 등 위쪽 · 후면 삼각','가슴을 패드에 붙이고 한 손으로 손잡이를 잡아요','팔꿈치를 몸 옆으로 뒤·아래로 당겨요','한쪽씩 같은 횟수로 해요'],
 '하이로우 머신':['광배 · 등 위쪽 · 후면 삼각','가슴을 패드에 붙이고 손잡이를 잡아요','팔꿈치를 뒤·아래로 당기며 견갑을 모아요','천천히 팔을 펴며 돌아가요'],
 '시티드 케이블 로우':['등 중앙 · 광배','허리를 세우고 가슴을 펴요','손잡이를 배꼽 쪽으로 당기며 견갑을 모아요','돌아갈 때 상체가 앞으로 쏠리지 않게'],
 '티바 로우':['등 중앙 · 광배','엉덩이 빼고 허리는 곧게','가슴 쪽으로 당기며 견갑을 모아요','무릎을 살짝 굽혀 허리 부담을 줄여요'],
@@ -1404,6 +1409,7 @@ $('#view').addEventListener('click',ev=>{
       touch(S.date); render(); return; }
     if(!s.done){
       if(s.w==='' && wi.placeholder) s.w=wi.placeholder;
+      { const w2i=row.querySelector('[data-in=w2]'); if(w2i && (s.w2||'')==='' ) s.w2=w2i.placeholder||s.w; }
       if(s.r==='' && ri.placeholder) s.r=ri.placeholder;
       if(s.r===''){ ri.focus(); ri.style.borderColor='var(--bad)'; return; }
       s.done=true; if(!l.startedAt) l.startedAt=Date.now(); touch(S.date); render();
@@ -1474,7 +1480,7 @@ $('#view').addEventListener('input',ev=>{
   if(k==='progEx'){ S.progEx=t.value; render(); return; }
   const l=ensureLog(S.date);
   if(k==='cf'){ const s=l.exercises[+t.dataset.ei].sets[+t.dataset.si]; s[t.dataset.f]=t.value.replace(/[^0-9.]/g,''); t.style.borderColor=''; }
-  else if(k==='w'||k==='r'){ const s=l.exercises[+t.dataset.ei].sets[+t.dataset.si]; s[k]=t.value.replace(/[^0-9.]/g,''); t.style.borderColor=''; }
+  else if(k==='w'||k==='w2'||k==='r'){ const s=l.exercises[+t.dataset.ei].sets[+t.dataset.si]; s[k]=t.value.replace(/[^0-9.]/g,''); t.style.borderColor=''; }
   else if(k==='rir'){ l.exercises[+t.dataset.ei].sets[+t.dataset.si].rir=t.value; }
   else if(k==='pu'){ const d=draftDaily(S.date); d.pullup=puObj(d.pullup); const f=t.dataset.f, v=t.value.replace(/[^0-9]/g,'');
     if(f==='s'){ d.pullup.s=d.pullup.s||[]; d.pullup.s[+t.dataset.i]=v; } else d.pullup[f]=v;
