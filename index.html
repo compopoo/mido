@@ -474,7 +474,7 @@ const CARDIO_FIELDS = { '스텝밀(천국의계단)': [['inc','경사도','decim
   '로잉머신': [['lv','강도','decimal'],['m','거리','numeric','m'],['min','시간','numeric','분']] };
 function fieldsOf(e){ return CARDIO_FIELDS[e.name] || null; }
 function blankSet(e){ const f=fieldsOf(e); if(!f) return {w:'',r:'',rir:'',done:false}; const o={done:false}; f.forEach(([k])=>o[k]=''); return o; }
-const isOneArm=n=>/원\s?암/.test(n||'');   // 원암 운동은 왼쪽·오른쪽 무게를 따로
+const isOneArm=n=>/원\s?(암|레그)/.test(n||'');   // 원암·원레그 운동은 왼쪽·오른쪽 무게를 따로
 const wTxt=(e,s)=>isOneArm(e.name)&&(s.w2||'')!==''&&s.w2!==s.w?`${s.w||'-'}/${s.w2}`:`${s.w||'-'}`;
 function fmtSet(e,s){ const f=fieldsOf(e); if(f) return f.map(([k,lab,im,u])=>u==='분'?`${s[k]||'-'}분`:`${lab.replace('경사도','경사')} ${s[k]||'-'}${u&&s[k]?u:''}`).join(' · '); return (num(s.w)||num(s.w2))?`${wTxt(e,s)}×${s.r}`:`${s.r}회`; }
 function newExercise(name, part, date, sets){
@@ -828,7 +828,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v169';
+const APP_VER='v170';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
