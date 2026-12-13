@@ -695,7 +695,7 @@ const HOLI={
 const isHoli=d=>!!HOLI[d];
 function dayDetail(ds, l){
   const d=parse(ds);
-  let h=`<div class="sec-title">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})${HOLI[ds]?` <span style="color:#e5484d;font-weight:600">${HOLI[ds]}</span>`:''}</div><div class="card day">`;
+  let h=`<div class="sec-title" id="dayTitle">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})${HOLI[ds]?` <span style="color:#e5484d;font-weight:600">${HOLI[ds]}</span>`:''}</div><div class="card day">`;
   const exs = saved(l) ? l.exercises.filter(e=>e.sets.some(s=>s.done)) : [];
   const pending = l && !saved(l) && l.exercises.length>0;
   const push = l ? l.daily.push.filter(v=>v!=='') : [];
@@ -855,7 +855,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v177';
+const APP_VER='v178';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1478,7 +1478,7 @@ $('#view').addEventListener('click',ev=>{
   if(a==='putimer'){ startTimer(+t.dataset.s,'풀업 휴식'); return; }
   if(a==='savedaily'){ const d=S.dd[S.date]; if(!d){ return; } const l=ensureLog(S.date); l.daily=JSON.parse(JSON.stringify(d)); delete S.dd[S.date]; touch(S.date); render(); toastMsg('매일 루틴을 저장했어요'); return; }
   if(a==='mon'){ const [y,m]=S.calMonth.split('-').map(Number); const d=new Date(y,m-1+(+t.dataset.n),1); S.calMonth=ymd(d).slice(0,7); render(); return; }
-  if(a==='calsel'){ S.calSel=t.dataset.d; render(); if(t.dataset.top) window.scrollTo({top:0,behavior:'smooth'}); return; }
+  if(a==='calsel'){ S.calSel=t.dataset.d; render(); if(t.dataset.top){ const el=document.getElementById('dayTitle'); if(el){ const y=Math.max(0,el.getBoundingClientRect().top+scrollY-10), lack=y-(document.documentElement.scrollHeight-innerHeight); if(lack>0){ const sp=document.createElement('div'); sp.style.height=lack+'px'; $('#view').appendChild(sp); } window.scrollTo({top:y,behavior:'smooth'}); } } return; }
   if(a==='open'){ S.date=t.dataset.d; S.tab='today'; render(); window.scrollTo(0,0); return; }
   if(a==='wk'){ S.statsWeek=addDays(S.statsWeek,+t.dataset.n); render(); return; }
   if(a==='crange'){ $('#crange').classList.toggle('hidden'); return; }
