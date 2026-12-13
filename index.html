@@ -828,7 +828,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v170';
+const APP_VER='v171';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1129,6 +1129,8 @@ const SHEET_F={
  '버피':'burpee'
 };
 const SHEET=Object.fromEntries(Object.entries(SHEET_F).map(([k,v])=>[k,'img/sheet/'+v+'.webp']));
+// 한쪽씩 하는 운동(원암·원레그)은 그림이 없으면 양쪽으로 하는 같은 운동 그림을 써요
+function sheetOf(n){ if(SHEET[n]) return SHEET[n]; const b=(n||'').replace(/원\s?(암|레그)\s*/,'').replace(/\s+/g,' ').trim(); return SHEET[b]||SHEET[b.replace(/\s/g,'')]||Object.entries(SHEET).find(([k])=>k.replace(/\s/g,'')===b.replace(/\s/g,''))?.[1]||''; }
 function openSheetZoom(src){ const d=document.createElement('div'); d.className='szoom'; d.innerHTML=`<div class="szw"><img src="${src}" alt=""><div class="szbar"><button class="btn szx">닫기</button></div></div>`;
   document.body.appendChild(d); const w=d.querySelector('.szw'), img=d.querySelector('img');
   // 두 손가락으로 벌리기 / 한 번 누르기로 확대, 확대 중엔 손가락으로 밀어서 이동
@@ -1161,10 +1163,11 @@ function openGuide(n){
   const steps=X?X.steps:(G?G.slice(1):[]);
   let h=`<div class="sheet-in"><div class="sheet-top"><b>${esc(n)}${p?` <span class="tag" style="background:var(--${p});vertical-align:3px">${PARTS[p]}</span>`:''}</b><button class="x" data-g="close">×</button></div>`;
   // 사진
-  if(SHEET[n] && !gp){ h+=`<img class="gsheet" src="${SHEET[n]}" alt="${esc(n)} 운동 설명" data-sz="${SHEET[n]}"><div class="muted" style="font-size:12px;text-align:center;margin:4px 0 10px">그림을 누르면 크게 볼 수 있어요</div>`;
+  const SRC=sheetOf(n);
+  if(SRC && !gp){ h+=`<img class="gsheet" src="${SRC}" alt="${esc(n)} 운동 설명" data-sz="${SRC}"><div class="muted" style="font-size:12px;text-align:center;margin:4px 0 10px">그림을 누르면 크게 볼 수 있어요</div>`;
     h+=`<div class="gbtns"><a class="btn sec" href="${gi}" target="_blank" rel="noopener">🔍 사진으로 보기</a><a class="btn" href="${yt}" target="_blank" rel="noopener">▶ 영상으로 보기</a></div></div>`;
     const sh=$('#sheet'); sh.innerHTML=h; sh.classList.remove('top'); sh.classList.remove('hidden'); document.body.style.overflow='hidden'; S.gallery=true;
-    sh.querySelector('.gsheet').onclick=e=>{ e.stopPropagation(); openSheetZoom(SHEET[n]); }; return; }
+    sh.querySelector('.gsheet').onclick=e=>{ e.stopPropagation(); openSheetZoom(SRC); }; return; }
   if(gp) h+=`<div class="gph one"><figure><img src="${gp.data}" data-gp="pick"><button class="gpdel" data-gp="del" aria-label="사진 지우기">×</button></figure></div>`;
   else if(false) h+=`<div class="gph"><figure><img src="${X.ph[0]}" alt=""><figcaption><b>시작</b> (이완)</figcaption></figure><figure><img src="${X.ph[1]}" alt=""><figcaption><b>종료</b> (수축)</figcaption></figure></div>`;
   else if(EXT[n]) h+=`<div class="gph one"><figure><img src="${EXT[n].src}" alt="" loading="lazy" style="object-fit:contain;background:#fff"></figure></div><div class="credit">${EXT[n].credit}</div>`;
