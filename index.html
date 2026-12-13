@@ -675,6 +675,10 @@ function renderHistory(){
   h += `<div class="sec-title">이번 달 기록 ${month.length}일</div><div class="card">`;
   if (!month.length) h+=`<div class="empty-note">아직 기록이 없어요</div>`;
   month.forEach(l=>{ const d=parse(l.date);
+    if(!doneSets(l)){ const pu=l.daily?l.daily.push.reduce((a,v)=>a+(num(v)||0),0):0, pl=l.daily?puTotal(l.date,l.daily.pullup):0, rn=runSummary(runOf(l));
+      const rt=[pu?`푸시업 ${pu}개`:'', pl?`풀업 ${pl}개`:'', rn].filter(Boolean).join(' · ');
+      if(rt){ h+=`<div class="hist-item" data-act="calsel" data-d="${l.date}" data-top="1"><div class="dd">${d.getMonth()+1}/${d.getDate()} ${DOW[d.getDay()]}</div>
+      <div class="tt"><span class="tag" style="background:#e3e6eb;color:#555c66">루틴</span><small>${rt}</small></div><span class="muted">›</span></div>`; return; } }
     h+=`<div class="hist-item" data-act="calsel" data-d="${l.date}" data-top="1"><div class="dd">${d.getMonth()+1}/${d.getDate()} ${DOW[d.getDay()]}</div>
       <div class="tt"><span class="tag" style="background:${colorOf(l)}">${esc(titleOf(l))}</span><small>${doneSets(l)}세트${volume(l)?` · ${Math.round(volume(l)).toLocaleString()}kg`:''}${l.startedAt?` · ${durText(l)}`:''}${l.memo?` · ${esc(l.memo.slice(0,24))}${l.memo.length>24?'…':''}`:''}</small></div><span class="muted">›</span></div>`; });
   h += `</div>`;
@@ -851,7 +855,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v176';
+const APP_VER='v177';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
