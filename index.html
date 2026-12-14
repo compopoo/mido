@@ -253,7 +253,7 @@
   .dline small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
   .ctrl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px} .ctrl .btn{padding-left:4px;padding-right:4px;font-size:14px}
   .reord .mbox{max-width:360px;text-align:left;padding:20px 16px 14px}
-  .rolist{max-height:68vh;overflow:auto;margin:8px -6px 14px;padding:4px 6px}
+  .rolist{position:relative;max-height:68vh;overflow:auto;margin:8px -6px 14px;padding:4px 6px}
   .roi{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:15px}
   .roi .no{width:1.4em;color:var(--dim);font-family:"JetBrains Mono",monospace;font-size:13px}
   .roi .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -263,7 +263,6 @@
   .roi.drag{z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.18);border-radius:10px;border-bottom-color:transparent;background:#fff}
   .rolist.dragging{overscroll-behavior:contain}
   .rohint{font-size:12.5px;color:var(--dim);margin-top:4px}
-  .roi.moved{background:#eef8f1;transition:background .4s}
   .ctrl .btn{padding:11px;font-size:13.5px;color:var(--sub)}
   .finished{display:flex;flex-direction:column;align-items:center;gap:4px;border-color:#b9e6c9;background:#eefaf2}
   .finished b{color:var(--ok);font-size:17px} .finished.top{margin-bottom:12px;padding:18px} .finished .big{font-size:28px;font-family:"JetBrains Mono","Noto Sans KR",monospace;margin:2px 0 4px}
@@ -574,21 +573,26 @@ function openReorder(){
   draw(-1);
   let tm=null, sy=0, row=null, grab=0, dragging=false, pid=null, lastY=0, raf=0;
   const cancel=()=>{ clearTimeout(tm); tm=null; };
+  const flip=(els,before)=>els.forEach(el=>{ const dy=before.get(el)-el.offsetTop; if(dy) el.animate([{transform:`translateY(${dy}px)`},{transform:'translateY(0)'}],{duration:200,easing:'cubic-bezier(.2,.7,.3,1)'}); });
   const step=()=>{ raf=0; if(!dragging||!row) return; const y=lastY, list=row.parentNode;
-    row.style.transform=''; let n=0, moved=true;
-    while(moved && n++<20){ moved=false; const top=y-grab, h=row.offsetHeight; const pv=row.previousElementSibling, nx=row.nextElementSibling;
-      if(pv){ const r=pv.getBoundingClientRect(); if(top<r.top+r.height/2){ list.insertBefore(row,pv); moved=true; continue; } }
-      if(nx){ const r=nx.getBoundingClientRect(); if(top+h>r.top+r.height/2){ list.insertBefore(nx,row); moved=true; } } }
     const lb=list.getBoundingClientRect(); if(y<lb.top+24) list.scrollTop-=6; else if(y>lb.bottom-24) list.scrollTop+=6;
-    const nat=row.getBoundingClientRect().top; let ty=y-grab-nat; ty=Math.max(lb.top-nat-6,Math.min(lb.bottom-nat-row.offsetHeight+6,ty));
+    const top=y-grab-lb.top+list.scrollTop, h=row.offsetHeight;   // 목록 안에서의 위치(애니메이션 영향 없음)
+    const others=[...list.children].filter(x=>x!==row), before=new Map(others.map(x=>[x,x.offsetTop]));
+    let n=0, moved=true, any=false;
+    while(moved && n++<20){ moved=false; const pv=row.previousElementSibling, nx=row.nextElementSibling;
+      if(pv && top<pv.offsetTop+pv.offsetHeight/2){ list.insertBefore(row,pv); moved=any=true; continue; }
+      if(nx && top+h>nx.offsetTop+nx.offsetHeight/2){ list.insertBefore(nx,row); moved=any=true; } }
+    if(any) flip(others,before);
+    let ty=top-row.offsetTop; ty=Math.max(-row.offsetTop+list.scrollTop-6,Math.min(list.scrollTop+list.clientHeight-row.offsetTop-h+6,ty));
     row.style.transform=`translateY(${ty}px)`; };
   const end=()=>{ cancel(); if(raf){ cancelAnimationFrame(raf); raf=0; } pid=null;
     if(!dragging) return; try{ step(); }catch(e){} dragging=false;
-    const order=[...d.querySelectorAll('.roi')].map(x=>+x.dataset.i), to=order.indexOf(+row.dataset.i);
-    const sc=d.querySelector('.rolist').scrollTop; row=null;
-    try{ if(order.some((v,k)=>v!==k)){ l.exercises=order.map(k=>l.exercises[k]); touch(S.date); render(); } }catch(e){}
-    draw(to); d.querySelector('.rolist').scrollTop=sc; };
-  d.addEventListener('pointerdown',ev=>{ const r=ev.target.closest('.roi'); if(!r||pid!==null) return;
+    const r=row; row=null; r.style.transition='transform .18s cubic-bezier(.2,.7,.3,1)'; r.style.transform='translateY(0)';
+    setTimeout(()=>{ const order=[...d.querySelectorAll('.roi')].map(x=>+x.dataset.i);
+      const sc=d.querySelector('.rolist').scrollTop;
+      try{ if(order.some((v,k)=>v!==k)){ l.exercises=order.map(k=>l.exercises[k]); touch(S.date); render(); } }catch(e){}
+      draw(-1); d.querySelector('.rolist').scrollTop=sc; },190); };
+  d.addEventListener('pointerdown',ev=>{ const r=ev.target.closest('.roi'); if(!r||pid!==null||d.querySelector('.roi.drag')) return;
     pid=ev.pointerId; sy=ev.clientY; lastY=ev.clientY; try{ d.setPointerCapture(pid); }catch(e){}
     tm=setTimeout(()=>{ tm=null; row=r; dragging=true; grab=lastY-r.getBoundingClientRect().top; r.classList.add('drag'); try{navigator.vibrate&&navigator.vibrate(15);}catch(e){} },280); });
   d.addEventListener('pointermove',ev=>{ if(ev.pointerId!==pid) return; lastY=ev.clientY;
@@ -902,7 +906,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v182';
+const APP_VER='v183';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
