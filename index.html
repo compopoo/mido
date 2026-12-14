@@ -906,7 +906,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v183';
+const APP_VER='v184';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1124,7 +1124,7 @@ const SHEET_F={
  '시시 스쿼트':'sissy_squat',
  '밴드 스쿼트':'band_squat',
  '레그 프레스':'leg_press',
- '시티드 레그 프레스':'leg_press',
+ '시티드 레그 프레스':'seated_leg_press',
  '레그 익스텐션':'leg_ext',
  '레그 컬':'leg_curl',
  '라잉 레그 컬':'lying_leg_curl',
@@ -1202,7 +1202,7 @@ const SHEET_F={
  '사이클(실내자전거)':'cycle',
  '로잉머신':'rowing',
  '버피':'burpee',
- '하이로우 머신':'high_row'
+ '하이로우 머신':'high_row2'
 };
 const SHEET=Object.fromEntries(Object.entries(SHEET_F).map(([k,v])=>[k,'img/sheet/'+v+'.webp']));
 // 한쪽씩 하는 운동(원암·원레그)은 그림이 없으면 양쪽으로 하는 같은 운동 그림을 써요
