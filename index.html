@@ -264,7 +264,7 @@
   .rolist.dragging{overscroll-behavior:contain}
   .rohint{font-size:12.5px;color:var(--dim);margin-top:4px}
   .rodel{flex:none;min-width:30px;height:30px;padding:0 6px;border:none;border-radius:8px;background:transparent;color:var(--dim);font-size:19px;line-height:1;transition:all .15s}
-  .rodel.arm{background:#ff4d5e;color:#fff;font-size:13px;font-weight:700;padding:0 10px}
+  .roconf{z-index:61}
   .ctrl .btn{padding:11px;font-size:13.5px;color:var(--sub)}
   .finished{display:flex;flex-direction:column;align-items:center;gap:4px;border-color:#b9e6c9;background:#eefaf2}
   .finished b{color:var(--ok);font-size:17px} .finished.top{margin-bottom:12px;padding:18px} .finished .big{font-size:28px;font-family:"JetBrains Mono","Noto Sans KR",monospace;margin:2px 0 4px}
@@ -571,7 +571,7 @@ function bodyPhotoCard(date){
 function openReorder(){
   const l=ensureLog(S.date); if(l.exercises.length<2){ toastMsg('운동이 2개 이상일 때 바꿀 수 있어요'); return; }
   const d=document.createElement('div'); d.className='modal reord';
-  const draw=(hi)=>{ d.innerHTML=`<div class="mbox"><b>운동 순서 변경</b><div class="rohint">길게 눌러 위아래로 옮기고, ×를 두 번 누르면 삭제돼요</div><div class="rolist">${l.exercises.map((e,i)=>`<div class="roi${i===hi?' moved':''}" data-i="${i}"><span class="no">${i+1}</span><span class="tag" style="background:var(--${e.part})">${PARTS[e.part]||''}</span><span class="nm">${esc(e.name)}</span><span class="hd">≡</span><button class="rodel" data-ro="del" data-i="${i}" aria-label="삭제">×</button></div>`).join('')}</div><button class="btn" style="width:100%" data-ro="close">완료</button></div>`; };
+  const draw=(hi)=>{ d.innerHTML=`<div class="mbox"><b>운동 순서 변경</b><div class="rohint">길게 눌러 위아래로 옮기고, ×로 삭제해요</div><div class="rolist">${l.exercises.map((e,i)=>`<div class="roi${i===hi?' moved':''}" data-i="${i}"><span class="no">${i+1}</span><span class="tag" style="background:var(--${e.part})">${PARTS[e.part]||''}</span><span class="nm">${esc(e.name)}</span><span class="hd">≡</span><button class="rodel" data-ro="del" data-i="${i}" aria-label="삭제">×</button></div>`).join('')}</div><button class="btn" style="width:100%" data-ro="close">완료</button></div>`; };
   draw(-1);
   let tm=null, sy=0, row=null, grab=0, dragging=false, pid=null, lastY=0, raf=0;
   const cancel=()=>{ clearTimeout(tm); tm=null; };
@@ -603,18 +603,21 @@ function openReorder(){
   ['pointerup','pointercancel'].forEach(t=>d.addEventListener(t,ev=>{ if(ev.pointerId===pid) end(); }));
   d.addEventListener('contextmenu',ev=>{ if(ev.target.closest('.roi')) ev.preventDefault(); });
   d.addEventListener('click',ev=>{ const b=ev.target.closest('[data-ro]');
-    const armed=d.querySelector('.rodel.arm'); if(armed && armed!==b){ armed.classList.remove('arm'); armed.textContent='×'; }
     if(!b){ if(ev.target===d) d.remove(); return; }
     if(b.dataset.ro==='close'){ d.remove(); return; }
-    if(b.dataset.ro==='del'){
-      if(!b.classList.contains('arm')){ b.classList.add('arm'); b.textContent='삭제'; return; }
-      const i=+b.dataset.i, rowEl=b.closest('.roi'), sc=d.querySelector('.rolist').scrollTop;
-      const fin=()=>{ l.exercises.splice(i,1); touch(S.date); render();
-        if(!l.exercises.length){ d.remove(); return; } draw(-1); d.querySelector('.rolist').scrollTop=sc; };
-      try{ const h=rowEl.offsetHeight; rowEl.style.overflow='hidden';
-        rowEl.animate([{height:h+'px',opacity:1},{height:'0px',opacity:0,paddingTop:'0px',paddingBottom:'0px'}],{duration:200,easing:'ease-in',fill:'forwards'}).onfinish=fin; }
-      catch(e){ fin(); }
-    } });
+    if(b.dataset.ro==='del'){ const i=+b.dataset.i, e=l.exercises[i], n=e.sets.filter(x=>x.done).length;
+      const c=document.createElement('div'); c.className='modal roconf'; c.dataset.i=i;
+      c.innerHTML=`<div class="mbox"><b>운동 삭제</b><p>${esc(e.name)}${(c0=>c0>=0xAC00&&c0<=0xD7A3?((c0-0xAC00)%28?'을':'를'):'을(를)')(e.name.trim().slice(-1).charCodeAt(0))} 삭제할까요?${n?`\n체크한 ${n}세트 기록도 함께 지워져요.`:''}</p><div class="row2"><button class="btn sec" data-cf="no">아니오</button><button class="btn danger" data-cf="yes">삭제</button></div></div>`;
+      c.addEventListener('click',ev2=>{
+        if(ev2.target.closest('[data-cf=yes]')){ c.remove();
+          const rowEl=d.querySelectorAll('.roi')[i], sc=d.querySelector('.rolist').scrollTop;
+          const fin=()=>{ l.exercises.splice(i,1); touch(S.date); render();
+            if(!l.exercises.length){ d.remove(); return; } draw(-1); d.querySelector('.rolist').scrollTop=sc; };
+          try{ const h=rowEl.offsetHeight; rowEl.style.overflow='hidden';
+            rowEl.animate([{height:h+'px',opacity:1},{height:'0px',opacity:0,paddingTop:'0px',paddingBottom:'0px'}],{duration:200,easing:'ease-in',fill:'forwards'}).onfinish=fin; }
+          catch(e){ fin(); } }
+        else if(ev2.target.closest('[data-cf=no]')||ev2.target===c) c.remove(); });
+      document.body.appendChild(c); } });
   document.body.appendChild(d);
 }
 function weekSetsCard(date,l){
@@ -918,7 +921,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v185';
+const APP_VER='v186';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -2054,13 +2057,14 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){ window
 (function(){
   const open=()=>{ const o=[]; const sh=$('#sheet'); if(sh&&!sh.classList.contains('hidden')) o.push('sheet');
     if(document.querySelector('.pview')) o.push('pview'); if(!$('#modal').classList.contains('hidden')) o.push('modal');
-    if(document.querySelector('.szoom')) o.push('szoom'); if(document.querySelector('.reord')) o.push('reord'); return o; };
+    if(document.querySelector('.szoom')) o.push('szoom'); if(document.querySelector('.reord')) o.push('reord'); if(document.querySelector('.roconf')) o.push('roconf'); return o; };
   let depth=0, skip=0;
   const sync=()=>{ const n=open().length;
     if(n>depth){ for(let i=depth;i<n;i++) history.pushState({ov:i+1},''); depth=n; }
     else if(n<depth){ const k=depth-n; depth=n; skip++; history.go(-k); } };
   const closeTop=()=>{ const o=open(); const top=o[o.length-1];
     if(top==='szoom') document.querySelector('.szoom').remove();
+    else if(top==='roconf') document.querySelector('.roconf').remove();
     else if(top==='reord') document.querySelector('.reord').remove();
     else if(top==='modal') $('#mNo').click();
     else if(top==='pview'){ const b=document.querySelector('.pview [data-pv=close]'); if(b) b.click(); else document.querySelector('.pview').remove(); }
