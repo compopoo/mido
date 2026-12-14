@@ -263,6 +263,8 @@
   .roi.drag{z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.18);border-radius:10px;border-bottom-color:transparent;background:#fff}
   .rolist.dragging{overscroll-behavior:contain}
   .rohint{font-size:12.5px;color:var(--dim);margin-top:4px}
+  .rodel{flex:none;min-width:30px;height:30px;padding:0 6px;border:none;border-radius:8px;background:transparent;color:var(--dim);font-size:19px;line-height:1;transition:all .15s}
+  .rodel.arm{background:#ff4d5e;color:#fff;font-size:13px;font-weight:700;padding:0 10px}
   .ctrl .btn{padding:11px;font-size:13.5px;color:var(--sub)}
   .finished{display:flex;flex-direction:column;align-items:center;gap:4px;border-color:#b9e6c9;background:#eefaf2}
   .finished b{color:var(--ok);font-size:17px} .finished.top{margin-bottom:12px;padding:18px} .finished .big{font-size:28px;font-family:"JetBrains Mono","Noto Sans KR",monospace;margin:2px 0 4px}
@@ -569,7 +571,7 @@ function bodyPhotoCard(date){
 function openReorder(){
   const l=ensureLog(S.date); if(l.exercises.length<2){ toastMsg('운동이 2개 이상일 때 바꿀 수 있어요'); return; }
   const d=document.createElement('div'); d.className='modal reord';
-  const draw=(hi)=>{ d.innerHTML=`<div class="mbox"><b>운동 순서 변경</b><div class="rohint">운동을 길게 누른 채 위아래로 옮겨요</div><div class="rolist">${l.exercises.map((e,i)=>`<div class="roi${i===hi?' moved':''}" data-i="${i}"><span class="no">${i+1}</span><span class="tag" style="background:var(--${e.part})">${PARTS[e.part]||''}</span><span class="nm">${esc(e.name)}</span><span class="hd">≡</span></div>`).join('')}</div><button class="btn" style="width:100%" data-ro="close">완료</button></div>`; };
+  const draw=(hi)=>{ d.innerHTML=`<div class="mbox"><b>운동 순서 변경</b><div class="rohint">길게 눌러 위아래로 옮기고, ×를 두 번 누르면 삭제돼요</div><div class="rolist">${l.exercises.map((e,i)=>`<div class="roi${i===hi?' moved':''}" data-i="${i}"><span class="no">${i+1}</span><span class="tag" style="background:var(--${e.part})">${PARTS[e.part]||''}</span><span class="nm">${esc(e.name)}</span><span class="hd">≡</span><button class="rodel" data-ro="del" data-i="${i}" aria-label="삭제">×</button></div>`).join('')}</div><button class="btn" style="width:100%" data-ro="close">완료</button></div>`; };
   draw(-1);
   let tm=null, sy=0, row=null, grab=0, dragging=false, pid=null, lastY=0, raf=0;
   const cancel=()=>{ clearTimeout(tm); tm=null; };
@@ -592,7 +594,7 @@ function openReorder(){
       const sc=d.querySelector('.rolist').scrollTop;
       try{ if(order.some((v,k)=>v!==k)){ l.exercises=order.map(k=>l.exercises[k]); touch(S.date); render(); } }catch(e){}
       draw(-1); d.querySelector('.rolist').scrollTop=sc; },190); };
-  d.addEventListener('pointerdown',ev=>{ const r=ev.target.closest('.roi'); if(!r||pid!==null||d.querySelector('.roi.drag')) return;
+  d.addEventListener('pointerdown',ev=>{ const r=ev.target.closest('.roi'); if(!r||ev.target.closest('.rodel')||pid!==null||d.querySelector('.roi.drag')) return;
     pid=ev.pointerId; sy=ev.clientY; lastY=ev.clientY; try{ d.setPointerCapture(pid); }catch(e){}
     tm=setTimeout(()=>{ tm=null; row=r; dragging=true; grab=lastY-r.getBoundingClientRect().top; r.classList.add('drag'); try{navigator.vibrate&&navigator.vibrate(15);}catch(e){} },280); });
   d.addEventListener('pointermove',ev=>{ if(ev.pointerId!==pid) return; lastY=ev.clientY;
@@ -601,8 +603,18 @@ function openReorder(){
   ['pointerup','pointercancel'].forEach(t=>d.addEventListener(t,ev=>{ if(ev.pointerId===pid) end(); }));
   d.addEventListener('contextmenu',ev=>{ if(ev.target.closest('.roi')) ev.preventDefault(); });
   d.addEventListener('click',ev=>{ const b=ev.target.closest('[data-ro]');
+    const armed=d.querySelector('.rodel.arm'); if(armed && armed!==b){ armed.classList.remove('arm'); armed.textContent='×'; }
     if(!b){ if(ev.target===d) d.remove(); return; }
-    if(b.dataset.ro==='close') d.remove(); });
+    if(b.dataset.ro==='close'){ d.remove(); return; }
+    if(b.dataset.ro==='del'){
+      if(!b.classList.contains('arm')){ b.classList.add('arm'); b.textContent='삭제'; return; }
+      const i=+b.dataset.i, rowEl=b.closest('.roi'), sc=d.querySelector('.rolist').scrollTop;
+      const fin=()=>{ l.exercises.splice(i,1); touch(S.date); render();
+        if(!l.exercises.length){ d.remove(); return; } draw(-1); d.querySelector('.rolist').scrollTop=sc; };
+      try{ const h=rowEl.offsetHeight; rowEl.style.overflow='hidden';
+        rowEl.animate([{height:h+'px',opacity:1},{height:'0px',opacity:0,paddingTop:'0px',paddingBottom:'0px'}],{duration:200,easing:'ease-in',fill:'forwards'}).onfinish=fin; }
+      catch(e){ fin(); }
+    } });
   document.body.appendChild(d);
 }
 function weekSetsCard(date,l){
@@ -906,7 +918,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v184';
+const APP_VER='v185';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
