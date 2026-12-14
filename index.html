@@ -571,7 +571,7 @@ function bodyPhotoCard(date){
 function openReorder(){
   const l=ensureLog(S.date); if(l.exercises.length<2){ toastMsg('운동이 2개 이상일 때 바꿀 수 있어요'); return; }
   const d=document.createElement('div'); d.className='modal reord';
-  const draw=(hi)=>{ d.innerHTML=`<div class="mbox"><b>운동 순서 변경</b><div class="rohint">길게 눌러 위아래로 옮기고, ×로 삭제해요</div><div class="rolist">${l.exercises.map((e,i)=>`<div class="roi${i===hi?' moved':''}" data-i="${i}"><span class="no">${i+1}</span><span class="tag" style="background:var(--${e.part})">${PARTS[e.part]||''}</span><span class="nm">${esc(e.name)}</span><span class="hd">≡</span><button class="rodel" data-ro="del" data-i="${i}" aria-label="삭제">×</button></div>`).join('')}</div><button class="btn" style="width:100%" data-ro="close">완료</button></div>`; };
+  const draw=(hi)=>{ d.innerHTML=`<div class="mbox"><b>운동 순서 변경</b><div class="rohint">길게 눌러 위아래로 옮기고, ×로 삭제해요</div><div class="rolist">${l.exercises.map((e,i)=>`<div class="roi${i===hi?' moved':''}" data-i="${i}"><span class="no">${i+1}</span><span class="tag" style="background:var(--${e.part})">${PARTS[e.part]||''}</span><span class="nm">${esc(e.name)}</span><button class="rodel" data-ro="del" data-i="${i}" aria-label="삭제">×</button><span class="hd">≡</span></div>`).join('')}</div><button class="btn" style="width:100%" data-ro="close">완료</button></div>`; };
   draw(-1);
   let tm=null, sy=0, row=null, grab=0, dragging=false, pid=null, lastY=0, raf=0;
   const cancel=()=>{ clearTimeout(tm); tm=null; };
@@ -921,7 +921,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v186';
+const APP_VER='v187';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
