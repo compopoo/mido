@@ -921,7 +921,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v187';
+const APP_VER='v188';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1369,9 +1369,19 @@ function renderPicker(){
 }
 
 /* ---------- 타이머 ---------- */
-const T = {end:0,total:0,iv:null,label:'',ac:null};
+const T = {end:0,total:0,iv:null,label:'',ac:null,said:{}};
+// 쉬는 시간 끝나기 3초 전부터 "삼, 이, 일" 음성. 음성이 안 되는 폰은 짧은 '띡' 소리로 대신해요.
+const KO_NUM={3:'삼',2:'이',1:'일'};
+function koVoice(){ try{ const v=speechSynthesis.getVoices(); return v.find(x=>/^ko/i.test(x.lang))||null; }catch(e){ return null; } }
+function sayNum(n){
+  try{ if('speechSynthesis' in window){ const u=new SpeechSynthesisUtterance(KO_NUM[n]); u.lang='ko-KR'; const v=koVoice(); if(v) u.voice=v; u.rate=1.1; u.volume=1;
+      speechSynthesis.cancel(); speechSynthesis.speak(u); return; } }catch(e){}
+  tickBeep();
+}
+function tickBeep(){ try{ const ac=T.ac; if(!ac) return; const o=ac.createOscillator(),g=ac.createGain(); o.frequency.value=660; g.gain.setValueAtTime(0.0001,ac.currentTime); g.gain.exponentialRampToValueAtTime(0.25,ac.currentTime+0.01); g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+0.12); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime+0.15); }catch(e){} }
+function warmSpeech(){ try{ if('speechSynthesis' in window && !warmSpeech.done){ const u=new SpeechSynthesisUtterance(' '); u.volume=0; u.lang='ko-KR'; speechSynthesis.speak(u); speechSynthesis.getVoices(); warmSpeech.done=true; } }catch(e){} }
 function startTimer(sec,label){
-  T.total=sec; T.end=Date.now()+sec*1000; T.label=label;
+  T.total=sec; T.end=Date.now()+sec*1000; T.label=label; T.said={}; warmSpeech();
   try{ if(!T.ac) T.ac=new (window.AudioContext||window.webkitAudioContext)(); if(T.ac.state==='suspended') T.ac.resume(); }catch(e){}
   $('#timer').style.display='flex'; $('#timer').classList.remove('end');
   clearInterval(T.iv); T.iv=setInterval(tick,250); tick();
@@ -1380,6 +1390,7 @@ function tick(){
   const left=Math.max(0,Math.round((T.end-Date.now())/1000));
   $('#tTime').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
   $('#tBar').style.width=(T.total?left/T.total*100:0)+'%';
+  if(left>3) T.said={}; else if(left>=1 && !T.said[left] && $('#timer').style.display!=='none'){ T.said[left]=1; sayNum(left); }
   $('#tLbl').innerHTML = left? `휴식 중<br><span style="color:var(--text)">${esc(T.label)}</span>` : `휴식 끝!<br><span style="color:var(--text)">다음 세트 가요</span>`;
   if(!left && !$('#timer').classList.contains('end')){
     $('#timer').classList.add('end'); beep();
