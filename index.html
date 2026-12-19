@@ -921,7 +921,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v190';
+const APP_VER='v191';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1375,7 +1375,7 @@ const KO_NUM={3:'삼',2:'이',1:'일'};
 function koVoice(){ try{ const v=speechSynthesis.getVoices(); return v.find(x=>/^ko/i.test(x.lang))||null; }catch(e){ return null; } }
 function sayNum(n){
   try{ if('speechSynthesis' in window){ const u=new SpeechSynthesisUtterance(KO_NUM[n]); u.lang='ko-KR'; const v=koVoice(); if(v) u.voice=v; u.rate=1.1; u.volume=1;
-      speechSynthesis.cancel(); speechSynthesis.speak(u); return; } }catch(e){}
+      if(speechSynthesis.speaking) speechSynthesis.cancel(); speechSynthesis.speak(u); return; } }catch(e){}
   tickBeep();
 }
 // 알림음은 Web Audio 대신 아주 짧은 소리 파일로 재생해요.
@@ -1395,15 +1395,14 @@ const SND={};
 function primeSounds(){ try{
   if(!SND.beep){ SND.beep=new Audio(makeWav([[880,0,0.18,0.6],[880,0.25,0.18,0.6]])); SND.tick=new Audio(makeWav([[660,0,0.12,0.5]]));
     // 3초 동안 조용하다가 끝에 알림음: 재생되는 동안 다른 앱 음악이 작아지고, 끝나면 원래 크기로 돌아와요
-    SND.seq=new Audio(makeWav([[880,3.0,0.18,0.6],[880,3.25,0.18,0.6]])); }
-  [SND.beep,SND.tick,SND.seq].forEach(a=>{ a.preload='auto'; a.load(); });
+    SND.seq=new Audio(makeWav([[880,3.0,0.18,0.6],[880,3.25,0.18,0.6]]));
+    [SND.beep,SND.tick,SND.seq].forEach(a=>{ a.preload='auto'; }); }
 }catch(e){} }
 function playSnd(a){ try{ if(!a) return; a.currentTime=0; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} }
 function beep(){ playSnd(SND.beep); }
 function tickBeep(){ playSnd(SND.tick); }
-function warmSpeech(){ try{ if('speechSynthesis' in window && !warmSpeech.done){ const u=new SpeechSynthesisUtterance(' '); u.volume=0; u.lang='ko-KR'; speechSynthesis.speak(u); speechSynthesis.getVoices(); warmSpeech.done=true; } }catch(e){} }
 function startTimer(sec,label){
-  T.total=sec; T.end=Date.now()+sec*1000; T.label=label; T.said={}; if(T.seq){ try{ SND.seq.pause(); }catch(e){} T.seq=false; } warmSpeech();
+  T.total=sec; T.end=Date.now()+sec*1000; T.label=label; T.said={}; if(T.seq){ try{ SND.seq.pause(); }catch(e){} T.seq=false; }
   primeSounds();
   $('#timer').style.display='flex'; $('#timer').classList.remove('end');
   clearInterval(T.iv); T.iv=setInterval(tick,250); tick();
