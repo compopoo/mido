@@ -921,7 +921,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v192';
+const APP_VER='v193';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -936,8 +936,8 @@ function renderMore(){
     <button class="ghost hidden" style="width:100%;margin-top:8px" id="pasteApply" data-act="pasteapply">붙여넣은 내용으로 복원</button>
   </div>
   <div class="sec-title">쉬는 시간 카운트다운</div><div class="card">
-    <div class="seg" style="margin-bottom:8px"><button class="${cdMode()==='voice'?'on':''}" data-act="cdmode" data-m="voice">음성 (삼·이·일)</button><button class="${cdMode()==='tone'?'on':''}" data-act="cdmode" data-m="tone">알림음 (띡·띡·띡)</button></div>
-    <div class="muted" style="font-size:12.5px;line-height:1.6">끝나기 3초 전부터 세고 마지막에 삐빅 울려요. 알림음은 박자가 항상 정확하고, 음성은 폰의 음성 엔진에 따라 조금씩 늦을 수 있어요.</div>
+    <div class="seg" style="margin-bottom:8px"><button class="${cdMode()==='tone'?'on':''}" data-act="cdmode" data-m="tone">알림음 (띡·띡·띡)</button><button class="${cdMode()==='voice'?'on':''}" data-act="cdmode" data-m="voice">음성 (삼·이·일)</button></div>
+    <div class="muted" style="font-size:12.5px;line-height:1.6">끝나기 3초 전부터 세고 마지막에 삐빅 울려요. 알림음은 다른 앱 음악을 멈추지 않고 박자도 정확해요. 음성은 폰의 음성 읽기 기능을 써서 음악이 멈출 수 있어요.</div>
     <button class="btn sec" style="width:100%;margin-top:10px" data-act="cdtest">미리 듣기</button>
   </div>
   <div class="muted" style="text-align:center;font-size:11.5px;margin:6px 0 20px">악어일지 ${APP_VER}</div>`;
@@ -1383,38 +1383,23 @@ function sayNum(n){
       if(speechSynthesis.speaking) speechSynthesis.cancel(); speechSynthesis.speak(u); return; } }catch(e){}
   tickBeep();
 }
-// 알림음은 Web Audio 대신 아주 짧은 소리 파일로 재생해요.
-// Web Audio는 휴대폰의 소리 주도권을 계속 붙잡아서 유튜브 뮤직 같은 다른 앱 음악이 멈춰 버려요.
-// 5초 미만의 짧은 소리는 잠깐 음악을 작게 했다가(더킹) 끝나면 돌려줘요.
-function makeWav(tones,sr=22050){ // tones: [[주파수, 시작초, 길이초, 볼륨]]
-  const dur=Math.max(...tones.map(t=>t[1]+t[2]))+0.05, n=Math.ceil(dur*sr), b=new ArrayBuffer(44+n*2), v=new DataView(b);
-  const w=(o,str)=>{ for(let i=0;i<str.length;i++) v.setUint8(o+i,str.charCodeAt(i)); };
-  w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
-  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
-  for(let i=0;i<n;i++){ const t=i/sr; let x=0;
-    for(const [f,st,len,vol] of tones){ if(t>=st&&t<st+len){ const k=t-st, env=Math.min(1,k/0.01,(len-k)/0.03); x+=Math.sin(2*Math.PI*f*k)*vol*env; } }
-    v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true); }
-  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
-}
-const SND={};
-function primeSounds(){ try{
-  if(!SND.beep){ SND.beep=new Audio(makeWav([[880,0,0.18,0.6],[880,0.25,0.18,0.6]])); SND.tick=new Audio(makeWav([[660,0,0.12,0.5]]));
-    // 3초 동안 조용하다가 끝에 알림음: 재생되는 동안 다른 앱 음악이 작아지고, 끝나면 원래 크기로 돌아와요
-    SND.seq=new Audio(makeWav([[880,3.0,0.18,0.6],[880,3.25,0.18,0.6]]));
-    // 알림음 모드: 띡(3)·띡(2)·띡(1)·삐빅 이 한 파일 안에 있어서 박자가 정확해요
-    SND.seqT=new Audio(makeWav([[660,0,0.12,0.55],[660,1,0.12,0.55],[660,2,0.12,0.55],[880,3.0,0.18,0.6],[880,3.25,0.18,0.6]]));
-    [SND.beep,SND.tick,SND.seq,SND.seqT].forEach(a=>{ a.preload='auto'; }); }
-}catch(e){} }
-function playSnd(a){ try{ if(!a) return; a.currentTime=0; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} }
-function beep(){ playSnd(SND.beep); }
-function tickBeep(){ playSnd(SND.tick); }
-function cdMode(){ try{ return localStorage.getItem('setlog.cdmode')||'voice'; }catch(e){ return 'voice'; } }
-function startCountdown(){ primeSounds(); stopCountdown(); T.seq=true;
-  if(cdMode()==='tone'){ T.seqA=SND.seqT; playSnd(T.seqA); return; }
-  T.seqA=SND.seq; playSnd(T.seqA); sayNum(3);
-  T.cdt=[setTimeout(()=>sayNum(2),1000), setTimeout(()=>sayNum(1),2000)]; }
+// 소리는 전부 Web Audio로 내요. 안드로이드 크롬에서 Web Audio는 다른 앱의 소리 주도권을 가져가지 않아서
+// 유튜브 뮤직 같은 음악이 멈추지 않아요. (소리 파일 재생과 음성 읽기는 주도권을 가져가서 음악이 멈출 수 있어요)
+function getAC(){ try{ if(!T.ac) T.ac=new (window.AudioContext||window.webkitAudioContext)(); if(T.ac.state==='suspended') T.ac.resume(); return T.ac; }catch(e){ return null; } }
+function primeSounds(){ getAC(); }
+function tone(f,at,len,vol){ const ac=T.ac; if(!ac) return null; try{ const o=ac.createOscillator(), g=ac.createGain(), t0=ac.currentTime+at;
+  o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vol,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+len);
+  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0+len+0.02); return o; }catch(e){ return null; } }
+function beep(){ getAC(); tone(880,0,0.18,0.35); tone(880,0.25,0.18,0.35); }
+function tickBeep(){ getAC(); tone(660,0,0.12,0.3); }
+function cdMode(){ try{ return localStorage.getItem('setlog.cdmode2')||'tone'; }catch(e){ return 'tone'; } }
+function startCountdown(){ getAC(); stopCountdown(); T.seq=true;
+  // 띡(3)·띡(2)·띡(1)·삐빅 을 오디오 시계에 미리 예약해서 박자가 정확해요
+  const v=cdMode()==='voice';
+  T.osc=[ ...(v?[]:[tone(660,0,0.12,0.3),tone(660,1,0.12,0.3),tone(660,2,0.12,0.3)]), tone(880,3.0,0.18,0.35), tone(880,3.25,0.18,0.35) ].filter(Boolean);
+  if(v){ sayNum(3); T.cdt=[setTimeout(()=>sayNum(2),1000), setTimeout(()=>sayNum(1),2000)]; } }
 function stopCountdown(){ (T.cdt||[]).forEach(clearTimeout); T.cdt=[];
-  if(T.seqA){ try{ T.seqA.pause(); }catch(e){} } T.seqA=null;
+  (T.osc||[]).forEach(o=>{ try{ o.stop(); }catch(e){} }); T.osc=[];
   if(T.seq){ try{ if(speechSynthesis.speaking) speechSynthesis.cancel(); }catch(e){} } T.seq=false; }
 try{ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=()=>{}; }catch(e){}
 function startTimer(sec,label){
@@ -1431,7 +1416,7 @@ function tick(){
   else if(left===3 && !T.seq && $('#timer').style.display!=='none') startCountdown();
   $('#tLbl').innerHTML = left? `휴식 중<br><span style="color:var(--text)">${esc(T.label)}</span>` : `휴식 끝!<br><span style="color:var(--text)">다음 세트 가요</span>`;
   if(!left && !$('#timer').classList.contains('end')){
-    $('#timer').classList.add('end'); if(!T.seq) beep(); T.seq=false; T.cdt=[]; T.seqA=null;
+    $('#timer').classList.add('end'); if(!T.seq) beep(); T.seq=false; T.cdt=[]; T.osc=[];
     try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
     clearInterval(T.iv); $('#timer').style.display='none'; restPopup(T.label);
   }
@@ -1571,7 +1556,7 @@ $('#view').addEventListener('click',ev=>{
   }
   if(a==='pick'){ openPicker(); return; }
   if(a==='reorder'){ openReorder(); return; }
-  if(a==='cdmode'){ try{ localStorage.setItem('setlog.cdmode',t.dataset.m); }catch(e){} renderMore(); return; }
+  if(a==='cdmode'){ try{ localStorage.setItem('setlog.cdmode2',t.dataset.m); }catch(e){} renderMore(); return; }
   if(a==='cdtest'){ startCountdown(); return; }
   if(a==='resetsets'||a==='resetall'){
     const all=a==='resetall';
