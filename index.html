@@ -921,7 +921,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v191';
+const APP_VER='v192';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -934,6 +934,11 @@ function renderMore(){
     <button class="ghost" style="width:100%;margin-top:8px" data-act="copyall">백업 내용 복사 (파일 저장이 안 될 때)</button>
     <textarea class="ta-out hidden" id="backupOut"></textarea>
     <button class="ghost hidden" style="width:100%;margin-top:8px" id="pasteApply" data-act="pasteapply">붙여넣은 내용으로 복원</button>
+  </div>
+  <div class="sec-title">쉬는 시간 카운트다운</div><div class="card">
+    <div class="seg" style="margin-bottom:8px"><button class="${cdMode()==='voice'?'on':''}" data-act="cdmode" data-m="voice">음성 (삼·이·일)</button><button class="${cdMode()==='tone'?'on':''}" data-act="cdmode" data-m="tone">알림음 (띡·띡·띡)</button></div>
+    <div class="muted" style="font-size:12.5px;line-height:1.6">끝나기 3초 전부터 세고 마지막에 삐빅 울려요. 알림음은 박자가 항상 정확하고, 음성은 폰의 음성 엔진에 따라 조금씩 늦을 수 있어요.</div>
+    <button class="btn sec" style="width:100%;margin-top:10px" data-act="cdtest">미리 듣기</button>
   </div>
   <div class="muted" style="text-align:center;font-size:11.5px;margin:6px 0 20px">악어일지 ${APP_VER}</div>`;
 }
@@ -1396,13 +1401,24 @@ function primeSounds(){ try{
   if(!SND.beep){ SND.beep=new Audio(makeWav([[880,0,0.18,0.6],[880,0.25,0.18,0.6]])); SND.tick=new Audio(makeWav([[660,0,0.12,0.5]]));
     // 3초 동안 조용하다가 끝에 알림음: 재생되는 동안 다른 앱 음악이 작아지고, 끝나면 원래 크기로 돌아와요
     SND.seq=new Audio(makeWav([[880,3.0,0.18,0.6],[880,3.25,0.18,0.6]]));
-    [SND.beep,SND.tick,SND.seq].forEach(a=>{ a.preload='auto'; }); }
+    // 알림음 모드: 띡(3)·띡(2)·띡(1)·삐빅 이 한 파일 안에 있어서 박자가 정확해요
+    SND.seqT=new Audio(makeWav([[660,0,0.12,0.55],[660,1,0.12,0.55],[660,2,0.12,0.55],[880,3.0,0.18,0.6],[880,3.25,0.18,0.6]]));
+    [SND.beep,SND.tick,SND.seq,SND.seqT].forEach(a=>{ a.preload='auto'; }); }
 }catch(e){} }
 function playSnd(a){ try{ if(!a) return; a.currentTime=0; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){} }
 function beep(){ playSnd(SND.beep); }
 function tickBeep(){ playSnd(SND.tick); }
+function cdMode(){ try{ return localStorage.getItem('setlog.cdmode')||'voice'; }catch(e){ return 'voice'; } }
+function startCountdown(){ primeSounds(); stopCountdown(); T.seq=true;
+  if(cdMode()==='tone'){ T.seqA=SND.seqT; playSnd(T.seqA); return; }
+  T.seqA=SND.seq; playSnd(T.seqA); sayNum(3);
+  T.cdt=[setTimeout(()=>sayNum(2),1000), setTimeout(()=>sayNum(1),2000)]; }
+function stopCountdown(){ (T.cdt||[]).forEach(clearTimeout); T.cdt=[];
+  if(T.seqA){ try{ T.seqA.pause(); }catch(e){} } T.seqA=null;
+  if(T.seq){ try{ if(speechSynthesis.speaking) speechSynthesis.cancel(); }catch(e){} } T.seq=false; }
+try{ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=()=>{}; }catch(e){}
 function startTimer(sec,label){
-  T.total=sec; T.end=Date.now()+sec*1000; T.label=label; T.said={}; if(T.seq){ try{ SND.seq.pause(); }catch(e){} T.seq=false; }
+  T.total=sec; T.end=Date.now()+sec*1000; T.label=label; stopCountdown();
   primeSounds();
   $('#timer').style.display='flex'; $('#timer').classList.remove('end');
   clearInterval(T.iv); T.iv=setInterval(tick,250); tick();
@@ -1411,11 +1427,11 @@ function tick(){
   const left=Math.max(0,Math.round((T.end-Date.now())/1000));
   $('#tTime').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
   $('#tBar').style.width=(T.total?left/T.total*100:0)+'%';
-  if(left>3){ T.said={}; if(T.seq){ try{ SND.seq.pause(); }catch(e){} T.seq=false; } }
-  else if(left>=1 && !T.said[left] && $('#timer').style.display!=='none'){ T.said[left]=1; if(left===3 && !T.seq){ playSnd(SND.seq); T.seq=true; } sayNum(left); }
+  if(left>3){ if(T.seq) stopCountdown(); }
+  else if(left===3 && !T.seq && $('#timer').style.display!=='none') startCountdown();
   $('#tLbl').innerHTML = left? `휴식 중<br><span style="color:var(--text)">${esc(T.label)}</span>` : `휴식 끝!<br><span style="color:var(--text)">다음 세트 가요</span>`;
   if(!left && !$('#timer').classList.contains('end')){
-    $('#timer').classList.add('end'); if(!T.seq) beep(); T.seq=false;
+    $('#timer').classList.add('end'); if(!T.seq) beep(); T.seq=false; T.cdt=[]; T.seqA=null;
     try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
     clearInterval(T.iv); $('#timer').style.display='none'; restPopup(T.label);
   }
@@ -1429,7 +1445,7 @@ function restPopup(label){
 function closeRestPop(){ clearTimeout(restPopup.t); const p=$('#restPop'); p.classList.add('hidden'); p.classList.remove('in'); }
 $('#timer').addEventListener('click',ev=>{
   const b=ev.target.closest('button'); if(!b) return; const v=b.dataset.t;
-  if(v==='x'){ clearInterval(T.iv); $('#timer').style.display='none'; if(T.seq){ try{ SND.seq.pause(); }catch(e){} T.seq=false; } try{ speechSynthesis.cancel(); }catch(e){} return; }
+  if(v==='x'){ clearInterval(T.iv); $('#timer').style.display='none'; stopCountdown(); return; }
   if($('#timer').classList.contains('end')) return;
   T.end+=Number(v)*1000; T.total=Math.max(T.total+Number(v),1); tick();
 });
@@ -1555,6 +1571,8 @@ $('#view').addEventListener('click',ev=>{
   }
   if(a==='pick'){ openPicker(); return; }
   if(a==='reorder'){ openReorder(); return; }
+  if(a==='cdmode'){ try{ localStorage.setItem('setlog.cdmode',t.dataset.m); }catch(e){} renderMore(); return; }
+  if(a==='cdtest'){ startCountdown(); return; }
   if(a==='resetsets'||a==='resetall'){
     const all=a==='resetall';
     ask(all?'운동을 초기화할까요?':'세트를 초기화할까요?', all?'오늘 불러온 운동과 기록이 모두 지워지고\n빈 화면으로 돌아가요.':'운동 목록은 그대로 두고\n입력한 무게·횟수·체크·메모만 지워요.', true).then(ok=>{
