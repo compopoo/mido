@@ -921,7 +921,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v193';
+const APP_VER='v194';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -934,11 +934,6 @@ function renderMore(){
     <button class="ghost" style="width:100%;margin-top:8px" data-act="copyall">백업 내용 복사 (파일 저장이 안 될 때)</button>
     <textarea class="ta-out hidden" id="backupOut"></textarea>
     <button class="ghost hidden" style="width:100%;margin-top:8px" id="pasteApply" data-act="pasteapply">붙여넣은 내용으로 복원</button>
-  </div>
-  <div class="sec-title">쉬는 시간 카운트다운</div><div class="card">
-    <div class="seg" style="margin-bottom:8px"><button class="${cdMode()==='tone'?'on':''}" data-act="cdmode" data-m="tone">알림음 (띡·띡·띡)</button><button class="${cdMode()==='voice'?'on':''}" data-act="cdmode" data-m="voice">음성 (삼·이·일)</button></div>
-    <div class="muted" style="font-size:12.5px;line-height:1.6">끝나기 3초 전부터 세고 마지막에 삐빅 울려요. 알림음은 다른 앱 음악을 멈추지 않고 박자도 정확해요. 음성은 폰의 음성 읽기 기능을 써서 음악이 멈출 수 있어요.</div>
-    <button class="btn sec" style="width:100%;margin-top:10px" data-act="cdtest">미리 듣기</button>
   </div>
   <div class="muted" style="text-align:center;font-size:11.5px;margin:6px 0 20px">악어일지 ${APP_VER}</div>`;
 }
@@ -1375,16 +1370,8 @@ function renderPicker(){
 
 /* ---------- 타이머 ---------- */
 const T = {end:0,total:0,iv:null,label:'',ac:null,said:{}};
-// 쉬는 시간 끝나기 3초 전부터 "삼, 이, 일" 음성. 음성이 안 되는 폰은 짧은 '띡' 소리로 대신해요.
-const KO_NUM={3:'삼',2:'이',1:'일'};
-function koVoice(){ try{ const v=speechSynthesis.getVoices(); return v.find(x=>/^ko/i.test(x.lang))||null; }catch(e){ return null; } }
-function sayNum(n){
-  try{ if('speechSynthesis' in window){ const u=new SpeechSynthesisUtterance(KO_NUM[n]); u.lang='ko-KR'; const v=koVoice(); if(v) u.voice=v; u.rate=1.1; u.volume=1;
-      if(speechSynthesis.speaking) speechSynthesis.cancel(); speechSynthesis.speak(u); return; } }catch(e){}
-  tickBeep();
-}
 // 소리는 전부 Web Audio로 내요. 안드로이드 크롬에서 Web Audio는 다른 앱의 소리 주도권을 가져가지 않아서
-// 유튜브 뮤직 같은 음악이 멈추지 않아요. (소리 파일 재생과 음성 읽기는 주도권을 가져가서 음악이 멈출 수 있어요)
+// 유튜브 뮤직 같은 음악이 멈추지 않아요. 소리 파일 재생(<audio>)과 음성 읽기(speechSynthesis)는 음악을 멈추니 쓰지 마세요.
 function getAC(){ try{ if(!T.ac) T.ac=new (window.AudioContext||window.webkitAudioContext)(); if(T.ac.state==='suspended') T.ac.resume(); return T.ac; }catch(e){ return null; } }
 function primeSounds(){ getAC(); }
 function tone(f,at,len,vol){ const ac=T.ac; if(!ac) return null; try{ const o=ac.createOscillator(), g=ac.createGain(), t0=ac.currentTime+at;
@@ -1392,16 +1379,10 @@ function tone(f,at,len,vol){ const ac=T.ac; if(!ac) return null; try{ const o=ac
   o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0+len+0.02); return o; }catch(e){ return null; } }
 function beep(){ getAC(); tone(880,0,0.18,0.35); tone(880,0.25,0.18,0.35); }
 function tickBeep(){ getAC(); tone(660,0,0.12,0.3); }
-function cdMode(){ try{ return localStorage.getItem('setlog.cdmode2')||'tone'; }catch(e){ return 'tone'; } }
 function startCountdown(){ getAC(); stopCountdown(); T.seq=true;
   // 띡(3)·띡(2)·띡(1)·삐빅 을 오디오 시계에 미리 예약해서 박자가 정확해요
-  const v=cdMode()==='voice';
-  T.osc=[ ...(v?[]:[tone(660,0,0.12,0.3),tone(660,1,0.12,0.3),tone(660,2,0.12,0.3)]), tone(880,3.0,0.18,0.35), tone(880,3.25,0.18,0.35) ].filter(Boolean);
-  if(v){ sayNum(3); T.cdt=[setTimeout(()=>sayNum(2),1000), setTimeout(()=>sayNum(1),2000)]; } }
-function stopCountdown(){ (T.cdt||[]).forEach(clearTimeout); T.cdt=[];
-  (T.osc||[]).forEach(o=>{ try{ o.stop(); }catch(e){} }); T.osc=[];
-  if(T.seq){ try{ if(speechSynthesis.speaking) speechSynthesis.cancel(); }catch(e){} } T.seq=false; }
-try{ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=()=>{}; }catch(e){}
+  T.osc=[tone(660,0,0.12,0.3),tone(660,1,0.12,0.3),tone(660,2,0.12,0.3),tone(880,3.0,0.18,0.35),tone(880,3.25,0.18,0.35)].filter(Boolean); }
+function stopCountdown(){ (T.osc||[]).forEach(o=>{ try{ o.stop(); }catch(e){} }); T.osc=[]; T.seq=false; }
 function startTimer(sec,label){
   T.total=sec; T.end=Date.now()+sec*1000; T.label=label; stopCountdown();
   primeSounds();
@@ -1416,7 +1397,7 @@ function tick(){
   else if(left===3 && !T.seq && $('#timer').style.display!=='none') startCountdown();
   $('#tLbl').innerHTML = left? `휴식 중<br><span style="color:var(--text)">${esc(T.label)}</span>` : `휴식 끝!<br><span style="color:var(--text)">다음 세트 가요</span>`;
   if(!left && !$('#timer').classList.contains('end')){
-    $('#timer').classList.add('end'); if(!T.seq) beep(); T.seq=false; T.cdt=[]; T.osc=[];
+    $('#timer').classList.add('end'); if(!T.seq) beep(); T.seq=false; T.osc=[];
     try{ navigator.vibrate && navigator.vibrate([200,100,200]); }catch(e){}
     clearInterval(T.iv); $('#timer').style.display='none'; restPopup(T.label);
   }
@@ -1556,8 +1537,6 @@ $('#view').addEventListener('click',ev=>{
   }
   if(a==='pick'){ openPicker(); return; }
   if(a==='reorder'){ openReorder(); return; }
-  if(a==='cdmode'){ try{ localStorage.setItem('setlog.cdmode2',t.dataset.m); }catch(e){} renderMore(); return; }
-  if(a==='cdtest'){ startCountdown(); return; }
   if(a==='resetsets'||a==='resetall'){
     const all=a==='resetall';
     ask(all?'운동을 초기화할까요?':'세트를 초기화할까요?', all?'오늘 불러온 운동과 기록이 모두 지워지고\n빈 화면으로 돌아가요.':'운동 목록은 그대로 두고\n입력한 무게·횟수·체크·메모만 지워요.', true).then(ok=>{
