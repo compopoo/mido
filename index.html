@@ -263,6 +263,17 @@
   .roi.drag{z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.18);border-radius:10px;border-bottom-color:transparent;background:#fff}
   .rolist.dragging{overscroll-behavior:contain}
   .rohint{font-size:12.5px;color:var(--dim);margin-top:4px}
+  .volhd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .volhd b{font-family:"JetBrains Mono",monospace;font-size:22px;color:var(--acc)}
+  .volbox{position:relative;height:46px}
+  .voltri{position:absolute;left:12px;right:12px;top:4px;bottom:4px;background:var(--card2);clip-path:polygon(0 100%,100% 0,100% 100%);overflow:hidden}
+  .volfill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#93c5fd,var(--acc))}
+  .volbox input{position:absolute;inset:0;width:100%;height:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none;touch-action:none}
+  .volbox input::-webkit-slider-runnable-track{height:100%;background:transparent}
+  .volbox input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:11px;border-radius:50%;background:#fff;border:2px solid var(--acc);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+  .volbox input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid var(--acc)}
+  .volbox input::-moz-range-track{background:transparent}
+  .voltk{display:flex;justify-content:space-between;padding:0 11px;margin-top:2px} .voltk i{width:2px;height:6px;background:var(--line);border-radius:1px}
   .rodel{flex:none;min-width:30px;height:30px;padding:0 6px;border:none;border-radius:8px;background:transparent;color:var(--dim);font-size:19px;line-height:1;transition:all .15s}
   .roconf{z-index:61}
   .ctrl .btn{padding:11px;font-size:13.5px;color:var(--sub)}
@@ -921,12 +932,20 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v194';
+const APP_VER='v195';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
   $('#view').innerHTML = `
-  <div class="sec-title" style="margin-top:4px">백업</div><div class="card">${needBackup()?`<div style="color:var(--bad);font-size:13px;margin-bottom:8px">● 백업한 지 2주가 넘었어요. 지금 저장해 두세요.</div>`:''}
+  <div class="sec-title" style="margin-top:4px">알림 소리 크기</div><div class="card">
+    <div class="volhd"><span class="muted">쉬는 시간 띡·띡·띡·삐빅</span><b id="volNum">${volLevel()}</b></div>
+    <div class="volbox"><div class="voltri"><div class="volfill" id="volFill" style="width:${(volLevel()-1)/9*100}%"></div></div>
+      <input type="range" id="volR" min="1" max="10" step="0.01" value="${volLevel()}" aria-label="알림 소리 크기"></div>
+    <div class="voltk">${Array.from({length:10},(_,i)=>`<i></i>`).join('')}</div>
+    <div class="muted" style="font-size:12px;margin-top:6px">손을 떼면 그 크기로 미리 들려줘요.</div>
+    <button class="btn outline" id="volSave" style="width:100%;padding:12px;margin-top:12px" data-act="volsave">저장</button>
+  </div>
+  <div class="sec-title">백업</div><div class="card">${needBackup()?`<div style="color:var(--bad);font-size:13px;margin-bottom:8px">● 백업한 지 2주가 넘었어요. 지금 저장해 두세요.</div>`:''}
     <div class="muted">기록은 이 폰 안에만 저장돼요. 폰을 바꾸거나 앱을 지우기 전에 백업 파일을 저장해 두세요.</div>
     <div class="summary" style="margin-top:10px"><div><b style="font-size:15px">${last?last.slice(5).replace('-','/'):'없음'}</b><span>마지막 백업</span></div></div>
     <div class="row2"><button class="btn" data-act="backup">백업 파일 저장</button><button class="btn sec" data-act="restore">백업 불러오기</button></div>
@@ -1374,14 +1393,24 @@ const T = {end:0,total:0,iv:null,label:'',ac:null,said:{}};
 // 유튜브 뮤직 같은 음악이 멈추지 않아요. 소리 파일 재생(<audio>)과 음성 읽기(speechSynthesis)는 음악을 멈추니 쓰지 마세요.
 function getAC(){ try{ if(!T.ac) T.ac=new (window.AudioContext||window.webkitAudioContext)(); if(T.ac.state==='suspended') T.ac.resume(); return T.ac; }catch(e){ return null; } }
 function primeSounds(){ getAC(); }
-function tone(f,at,len,vol){ const ac=T.ac; if(!ac) return null; try{ const o=ac.createOscillator(), g=ac.createGain(), t0=ac.currentTime+at;
-  o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vol,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+len);
-  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0+len+0.02); return o; }catch(e){ return null; } }
-function beep(){ getAC(); tone(880,0,0.18,0.35); tone(880,0.25,0.18,0.35); }
-function tickBeep(){ getAC(); tone(660,0,0.12,0.3); }
+function volShow(v){ const f=$('#volFill'), n=$('#volNum'), b=$('#volSave'); if(f) f.style.width=((v-1)/9*100)+'%'; if(n) n.textContent=Math.round(v);
+  if(b) b.className='btn '+(Math.round(v)!==volLevel()?'':'outline'); }
+function volSnap(r){ const from=+r.value, to=Math.round(from), t0=performance.now();
+  const st=now=>{ const k=Math.min(1,(now-t0)/160), e=1-Math.pow(1-k,3), v=from+(to-from)*e; r.value=v; volShow(v); if(k<1) requestAnimationFrame(st); else { r.value=to; volShow(to); beep(to); } };
+  requestAnimationFrame(st); }
+document.addEventListener('change',ev=>{ if(ev.target.id==='volR') volSnap(ev.target); });
+function volLevel(){ try{ const v=+localStorage.getItem('setlog.vol'); return v>=1&&v<=10?v:7; }catch(e){ return 7; } }
+// 1~10 단계 → 실제 크기. 음악 위에서도 잘 들리게 각진 소리(사각파)를 부드럽게 다듬어 써요
+function volGain(L){ L=Math.max(1,Math.min(10,L)); return 0.03+0.47*Math.pow((L-1)/9,1.6); }
+function tone(f,at,len,mul,L){ const ac=T.ac; if(!ac) return null; try{ const o=ac.createOscillator(), fl=ac.createBiquadFilter(), g=ac.createGain(), t0=ac.currentTime+at, vol=Math.max(0.0002,volGain(L==null?volLevel():L)*mul);
+  o.type='square'; o.frequency.value=f; fl.type='lowpass'; fl.frequency.value=f*4;
+  g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vol,t0+0.01); g.gain.setValueAtTime(vol,t0+len*0.6); g.gain.exponentialRampToValueAtTime(0.0001,t0+len);
+  o.connect(fl).connect(g).connect(ac.destination); o.start(t0); o.stop(t0+len+0.02); return o; }catch(e){ return null; } }
+function beep(L){ getAC(); tone(880,0,0.18,1,L); tone(880,0.25,0.18,1,L); }
+function tickBeep(L){ getAC(); tone(660,0,0.12,0.85,L); }
 function startCountdown(){ getAC(); stopCountdown(); T.seq=true;
   // 띡(3)·띡(2)·띡(1)·삐빅 을 오디오 시계에 미리 예약해서 박자가 정확해요
-  T.osc=[tone(660,0,0.12,0.3),tone(660,1,0.12,0.3),tone(660,2,0.12,0.3),tone(880,3.0,0.18,0.35),tone(880,3.25,0.18,0.35)].filter(Boolean); }
+  T.osc=[tone(660,0,0.12,0.85),tone(660,1,0.12,0.85),tone(660,2,0.12,0.85),tone(880,3.0,0.18,1),tone(880,3.25,0.18,1)].filter(Boolean); }
 function stopCountdown(){ (T.osc||[]).forEach(o=>{ try{ o.stop(); }catch(e){} }); T.osc=[]; T.seq=false; }
 function startTimer(sec,label){
   T.total=sec; T.end=Date.now()+sec*1000; T.label=label; stopCountdown();
@@ -1537,6 +1566,7 @@ $('#view').addEventListener('click',ev=>{
   }
   if(a==='pick'){ openPicker(); return; }
   if(a==='reorder'){ openReorder(); return; }
+  if(a==='volsave'){ const r=$('#volR'); if(!r) return; const v=Math.round(+r.value); try{ localStorage.setItem('setlog.vol',v); }catch(e){} volShow(v); toastMsg('알림 소리 크기를 저장했어요'); return; }
   if(a==='resetsets'||a==='resetall'){
     const all=a==='resetall';
     ask(all?'운동을 초기화할까요?':'세트를 초기화할까요?', all?'오늘 불러온 운동과 기록이 모두 지워지고\n빈 화면으로 돌아가요.':'운동 목록은 그대로 두고\n입력한 무게·횟수·체크·메모만 지워요.', true).then(ok=>{
@@ -1587,6 +1617,7 @@ $('#view').addEventListener('change',ev=>{
   const r=new FileReader(); r.onload=()=>mergeBackup(String(r.result)); r.readAsText(f); ev.target.value='';
 });
 $('#view').addEventListener('input',ev=>{
+  if(ev.target.id==='volR'){ volShow(+ev.target.value); return; }
   if(ev.target.id==='backupOut') return;
   const t=ev.target, k=t.dataset.in; if(!k) return;
   if(k==='progEx'){ S.progEx=t.value; render(); return; }
