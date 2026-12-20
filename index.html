@@ -711,11 +711,12 @@ function exCard(e,ei,date){
   </div>`;
 }
 
-function calChips(l){   // 달력·주간 표시: 가슴·등·하체·기타·루틴
+function calChips(l){   // 달력·주간 표시: 가슴·등·하체·어깨·기타·루틴
   const done=saved(l), all=l&&l.exercises.length? partsOf(l) : [];
   const dly=!!(l&&l.daily&&(l.daily.push.some(v=>v!=='')||puTotal(l.date,l.daily.pullup)>0||num(runOf(l).km)));
-  // 달력에는 가슴·등·하체만 따로, 나머지는 '기타' 한 칸으로
-  const ps2=['chest','back','legs'].filter(p=>all.includes(p)); if(all.some(p=>!['chest','back','legs'].includes(p))) ps2.push('etc');
+  // 달력에는 가슴·등·하체·어깨만 따로, 나머지는 '기타' 한 칸으로
+  const MAIN=['chest','back','legs','shoulder'];
+  const ps2=MAIN.filter(p=>all.includes(p)); if(all.some(p=>!MAIN.includes(p))) ps2.push('etc');
   const chips=ps2.map(p=>`<span class="plab ${done?'':'plan'}" style="${done?`background:${p==='etc'?'#ddd0ff':`var(--${p})`}`:''}">${p==='etc'?'기타':esc(PARTS[p])}</span>`).join('')+(dly?`<span class="plab dly">루틴</span>`:'');
   return chips; }
 function weekStrip(date){
@@ -746,7 +747,7 @@ function renderHistory(){
   for(let i=lead;i>0;i--) h+=cell(ymd(new Date(y,mo-1,1-i)),false);
   for(let d=1; d<=days; d++) h+=cell(`${m}-${String(d).padStart(2,'0')}`,true);
   const tail=(7-(lead+days)%7)%7; for(let i=1;i<=tail;i++) h+=cell(ymd(new Date(y,mo,i)),false);
-  h += `</div><div class="legend" style="margin-top:10px;display:flex;align-items:center"><span><span style="color:var(--chest)">●</span> 가슴 &nbsp; <span style="color:var(--back)">●</span> 등 &nbsp; <span style="color:var(--legs)">●</span> 하체 &nbsp; <span style="color:#a78bfa">●</span> 기타</span><span style="margin-left:auto"><span style="color:#b8bec8">●</span> 루틴</span></div></div>`;
+  h += `</div><div class="legend" style="margin-top:10px;display:flex;align-items:center"><span><span style="color:var(--chest)">●</span> 가슴 &nbsp; <span style="color:var(--back)">●</span> 등 &nbsp; <span style="color:var(--legs)">●</span> 하체 &nbsp; <span style="color:var(--shoulder)">●</span> 어깨 &nbsp; <span style="color:#d4c6fb">●</span> 기타</span><span style="margin-left:auto"><span style="color:#b8bec8">●</span> 루틴</span></div></div>`;
   h += dayDetail(S.calSel, byDate[S.calSel]);
   const month = logs.filter(l=>l.date.startsWith(m) && (l.exercises.length || (l.daily&&(l.daily.push.some(v=>v!=='')||puTotal(l.date,l.daily.pullup)>0||num(runOf(l).km))))).reverse();
   h += `<div class="sec-title">이번 달 기록 ${month.length}일</div><div class="card">`;
@@ -932,7 +933,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v196';
+const APP_VER='v197';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
