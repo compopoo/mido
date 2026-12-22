@@ -939,7 +939,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v199';
+const APP_VER='v200';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1323,7 +1323,6 @@ function renderExercises(){
   PART_ORDER.forEach(p=>{ if(filt!=='all' && filt!==p) return; const list=[...by[p]]; if(!list.length) return;
     h+=`<div class="card"><div style="margin-bottom:8px"><span class="tag" style="background:var(--${p})">${PARTS[p]}</span><span class="muted">${list.length}개</span></div>
       <div style="display:flex;flex-wrap:wrap;gap:6px">${list.map(n=>`<span class="lp exlp"><button class="chip" data-act="guide" data-n="${esc(n)}">${esc(n)}${isOneArm(n)?'<i class="lrb">좌우</i>':''}</button><button class="lpx" data-act="exdel" data-n="${esc(n)}" aria-label="삭제">×</button></span>`).join('')}</div></div>`; });
-  if(hiddenEx().length) h+=`<button class="ghost" style="width:100%;margin:4px 0 16px" data-act="exunhide">지운 운동 ${hiddenEx().length}개 되돌리기</button>`;
   $('#view').innerHTML=h;
 }
 
@@ -1596,9 +1595,8 @@ $('#view').addEventListener('click',ev=>{
   if(a==='unfinish'){ const l=ensureLog(S.date); delete l.finishedAt; touch(S.date); render(); return; }
   if(a==='newr'){ openEditor(null); return; }
   if(a==='editr'){ openEditor(+t.dataset.ri); return; }
-  if(a==='exdel'){ const n=t.dataset.n; ask(`"${n}" 운동을 지울까요?`,'전체 운동 목록과 운동 고르기에서 빠져요. 지난 운동 기록은 그대로 남아요.',true).then(ok=>{ if(!ok) return;
+  if(a==='exdel'){ const n=t.dataset.n; ask(`"${n}" 운동을 지울까요?`,'전체 운동 목록과 운동 고르기에서 빠져요. 다시 쓰려면 직접 추가에서 같은 이름으로 추가하면 돼요. 지난 운동 기록은 그대로 남아요.',true).then(ok=>{ if(!ok) return;
       saveMy({hidden:[...new Set([...hiddenEx(),n])], custom:customEx().filter(c=>c.name!==n)}); toastMsg(`"${n}"을 지웠어요`); render(); }); return; }
-  if(a==='exunhide'){ ask('지운 운동을 되돌릴까요?',`기본 운동 목록에서 지운 ${hiddenEx().length}개가 다시 보여요. 직접 추가했다가 지운 운동은 다시 추가해 주세요.`).then(ok=>{ if(!ok) return; saveMy({hidden:[]}); render(); }); return; }
   if(a==='custom'){ const n=$('#customName').value.trim(); if(!n){ $('#customName').focus(); return; }
     const part=$('#customPart').value, lr=!!($('#customLR')&&$('#customLR').checked);
     saveMy({custom:[...customEx().filter(c=>c.name!==n),{name:n,part,lr}], hidden:hiddenEx().filter(x=>x!==n)});
