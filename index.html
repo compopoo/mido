@@ -263,6 +263,11 @@
   .roi.drag{z-index:2;box-shadow:0 6px 18px rgba(0,0,0,.18);border-radius:10px;border-bottom-color:transparent;background:#fff}
   .rolist.dragging{overscroll-behavior:contain}
   .rohint{font-size:12.5px;color:var(--dim);margin-top:4px}
+  .lrchk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px} .lrchk .muted{font-size:12px}
+  .lrchk input{-webkit-appearance:none;appearance:none;flex:none;width:20px;height:20px;margin:0;border:1.5px solid var(--line);border-radius:6px;background:#fff;display:grid;place-items:center}
+  .lrchk input:checked{background:var(--acc);border-color:var(--acc)} .lrchk input:checked::after{content:'';width:6px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+  .exlp{display:inline-flex} .exlp.editing{background:none} .exlp.editing .chip{border-color:var(--bad)}
+  .chip .lrb{font-style:normal;font-size:10px;font-weight:700;color:var(--acc);background:#e8f0ff;border-radius:5px;padding:0 4px;margin-left:4px;vertical-align:1px}
   .volhd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
   .volhd b{font-family:"JetBrains Mono",monospace;font-size:22px;color:var(--acc)}
   .volbox{position:relative;height:46px}
@@ -508,7 +513,8 @@ const CARDIO_FIELDS = { '스텝밀(천국의계단)': [['inc','경사도','decim
   '로잉머신': [['lv','강도','decimal'],['m','거리','numeric','m'],['min','시간','numeric','분']] };
 function fieldsOf(e){ return CARDIO_FIELDS[e.name] || null; }
 function blankSet(e){ const f=fieldsOf(e); if(!f) return {w:'',r:'',rir:'',done:false}; const o={done:false}; f.forEach(([k])=>o[k]=''); return o; }
-const isOneArm=n=>/원\s?(암|레그)|불가리안|불스스|런지/.test(n||'') && !/니킥/.test(n||'');   // 원암·원레그·불가리안·런지는 왼쪽·오른쪽 무게를 따로
+const isOneArm=n=>{ const c=(typeof customEx==='function'?customEx():[]).find(x=>x.name===n&&typeof x.lr==='boolean'); if(c) return c.lr; return autoOneArm(n); };
+const autoOneArm=n=>/원\s?(암|레그)|불가리안|불스스|런지/.test(n||'') && !/니킥/.test(n||'');   // 원암·원레그·불가리안·런지는 왼쪽·오른쪽 무게를 따로
 const wTxt=(e,s)=>isOneArm(e.name)&&(s.w2||'')!==''&&s.w2!==s.w?`${s.w||'-'}/${s.w2}`:`${s.w||'-'}`;
 function fmtSet(e,s){ const f=fieldsOf(e); if(f) return f.map(([k,lab,im,u])=>u==='분'?`${s[k]||'-'}분`:`${lab.replace('경사도','경사')} ${s[k]||'-'}${u&&s[k]?u:''}`).join(' · '); return (num(s.w)||num(s.w2))?`${wTxt(e,s)}×${s.r}`:`${s.r}회`; }
 function newExercise(name, part, date, sets){
@@ -933,7 +939,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v198';
+const APP_VER='v199';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -979,20 +985,22 @@ function mergeBackup(text){
 function myRoutines(){ return (S.my && S.my.list) || DEFAULT_ROUTINES; }
 function customEx(){ return (S.my && S.my.custom) || []; }
 function restPrefs(){ return (S.my && S.my.rest) || {}; }
+function hiddenEx(){ return (S.my && S.my.hidden) || []; }
 async function saveMy(patch){
-  S.my = {list: myRoutines(), custom: customEx(), rest: restPrefs(), ...patch};
+  S.my = {...(S.my||{}), list: myRoutines(), custom: customEx(), rest: restPrefs(), hidden: hiddenEx(), ...patch};
   try{
     if(S.mode==='db') await S.db.doc('settings/my').set({...S.my, updatedAt:Date.now()});
     else localStorage.setItem('setlog.my', JSON.stringify(S.my));
   }catch(e){ toastMsg('내 운동 저장에 실패했어요'); }
 }
 function toastMsg(m){ const t=document.getElementById('toast'); if(!t) return; t.textContent=m; t.style.display='block'; clearTimeout(toastMsg.t); toastMsg.t=setTimeout(()=>t.style.display='none',2400); }
-function library(){
+function library(withHidden){
   const by={}; PART_ORDER.forEach(p=>by[p]=new Set());
   Object.entries(LIBRARY).forEach(([p,ns])=>ns.forEach(n=>by[p].add(n)));
   customEx().forEach(f=>by[f.part]&&by[f.part].add(f.name));
   myRoutines().forEach(r=>r.items.forEach(i=>by[i.part]&&by[i.part].add(i.name)));
   allLogs().forEach(l=>l.exercises.forEach(e=>by[e.part]&&by[e.part].add(e.name)));
+  if(!withHidden){ const hd=new Set(hiddenEx()); PART_ORDER.forEach(p=>hd.forEach(n=>by[p].delete(n))); }   // 전체 운동에서 지운 운동은 목록에서 숨겨요(지난 기록은 그대로)
   return by;
 }
 function routineSummary(r){ return r.items.map(i=>i.name).join(', '); }
@@ -1114,7 +1122,7 @@ const GUIDE={
 '힙 에어플레인':['둔근 · 고관절 안정성','한 발로 서서 상체를 숙여요','골반을 바깥으로 열었다 닫아요','균형이 어려우면 벽을 짚어요']
 };
 
-function partOfName(n){ const by=library(); return PART_ORDER.find(p=>by[p]&&[...by[p]].includes(n))||''; }
+function partOfName(n){ const by=library(true); return PART_ORDER.find(p=>by[p]&&[...by[p]].includes(n))||''; }
 // 직접 만든 그림이 있는 운동: 시작/종료 사진, 주요·보조 자극 부위, 운동법
 const GUIDE_X={};
 // Everkinetic 운동 그림 (CC BY-SA 4.0, Wikimedia Commons에도 공개)
@@ -1308,12 +1316,14 @@ function renderExercises(){
   h+=`<button class="btn" style="width:100%;padding:12px;margin-top:10px" data-act="newr">+ 내 운동 추가</button></div>
   <div class="sec-title">목록에 없는 운동 직접 추가</div><div class="card">
     <div class="addform"><input id="customName" placeholder="운동 이름"><select id="customPart">${PART_ORDER.map(p=>`<option value="${p}">${PARTS[p]}</option>`).join('')}</select><button class="btn" data-act="custom">추가</button></div>
-    <div class="muted" style="margin-top:6px">추가한 운동은 아래 전체 운동 목록에 들어가요</div></div>
+    <label class="lrchk"><input type="checkbox" id="customLR"> 왼쪽·오른쪽 무게 따로 기록 <span class="muted">(원암·원레그 등)</span></label>
+    <div class="muted" style="margin-top:6px">추가한 운동은 아래 전체 운동 목록에 들어가요. 전체 운동에서 운동을 길게 누르면 지울 수 있어요.</div></div>
   <div class="sec-title">전체 운동</div>
   <div class="chips"><button class="chip ${filt==='all'?'on':''}" data-act="exf" data-p="all">전체</button>${PART_ORDER.map(p=>`<button class="chip ${filt===p?'on':''}" data-act="exf" data-p="${p}">${PARTS[p]}</button>`).join('')}</div>`;
   PART_ORDER.forEach(p=>{ if(filt!=='all' && filt!==p) return; const list=[...by[p]]; if(!list.length) return;
     h+=`<div class="card"><div style="margin-bottom:8px"><span class="tag" style="background:var(--${p})">${PARTS[p]}</span><span class="muted">${list.length}개</span></div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px">${list.map(n=>`<button class="chip" data-act="guide" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>`; });
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${list.map(n=>`<span class="lp exlp"><button class="chip" data-act="guide" data-n="${esc(n)}">${esc(n)}${isOneArm(n)?'<i class="lrb">좌우</i>':''}</button><button class="lpx" data-act="exdel" data-n="${esc(n)}" aria-label="삭제">×</button></span>`).join('')}</div></div>`; });
+  if(hiddenEx().length) h+=`<button class="ghost" style="width:100%;margin:4px 0 16px" data-act="exunhide">지운 운동 ${hiddenEx().length}개 되돌리기</button>`;
   $('#view').innerHTML=h;
 }
 
@@ -1586,8 +1596,12 @@ $('#view').addEventListener('click',ev=>{
   if(a==='unfinish'){ const l=ensureLog(S.date); delete l.finishedAt; touch(S.date); render(); return; }
   if(a==='newr'){ openEditor(null); return; }
   if(a==='editr'){ openEditor(+t.dataset.ri); return; }
+  if(a==='exdel'){ const n=t.dataset.n; ask(`"${n}" 운동을 지울까요?`,'전체 운동 목록과 운동 고르기에서 빠져요. 지난 운동 기록은 그대로 남아요.',true).then(ok=>{ if(!ok) return;
+      saveMy({hidden:[...new Set([...hiddenEx(),n])], custom:customEx().filter(c=>c.name!==n)}); toastMsg(`"${n}"을 지웠어요`); render(); }); return; }
+  if(a==='exunhide'){ ask('지운 운동을 되돌릴까요?',`기본 운동 목록에서 지운 ${hiddenEx().length}개가 다시 보여요. 직접 추가했다가 지운 운동은 다시 추가해 주세요.`).then(ok=>{ if(!ok) return; saveMy({hidden:[]}); render(); }); return; }
   if(a==='custom'){ const n=$('#customName').value.trim(); if(!n){ $('#customName').focus(); return; }
-    const part=$('#customPart').value; if(!customEx().some(c=>c.name===n)) saveMy({custom:[...customEx(),{name:n,part}]});
+    const part=$('#customPart').value, lr=!!($('#customLR')&&$('#customLR').checked);
+    saveMy({custom:[...customEx().filter(c=>c.name!==n),{name:n,part,lr}], hidden:hiddenEx().filter(x=>x!==n)});
     toastMsg(`"${n}"을 목록에 추가했어요`); S.exFilter=part; render(); return; }
   if(a==='exf'){ S.exFilter=t.dataset.p; render(); return; }
   if(a==='pufri'){ const d=draftDaily(S.date); d.pullup=puObj(d.pullup); d.pullup.fri=t.dataset.v; d.pullup.s=[]; delete d.pullup.peak; delete d.pullup.total; delete d.pullup.rep; delete d.pullup.cnt; d.pullup=Object.assign({},d.pullup); S.dd[S.date].pullup=d.pullup; render(); markDaily(); return; }
@@ -1621,6 +1635,7 @@ $('#view').addEventListener('change',ev=>{
 });
 $('#view').addEventListener('input',ev=>{
   if(ev.target.id==='volR'){ volShow(+ev.target.value); return; }
+  if(ev.target.id==='customName'){ const c=$('#customLR'); if(c) c.checked=autoOneArm(ev.target.value); return; }
   if(ev.target.id==='backupOut') return;
   const t=ev.target, k=t.dataset.in; if(!k) return;
   if(k==='progEx'){ S.progEx=t.value; render(); return; }
