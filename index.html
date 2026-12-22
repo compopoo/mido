@@ -939,7 +939,7 @@ async function copyText(text, fallbackEl){
   catch(e){ if(fallbackEl){ fallbackEl.value=text; fallbackEl.classList.remove('hidden'); fallbackEl.focus(); fallbackEl.select(); } toast('아래 글을 길게 눌러 복사하세요'); return false; }
 }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display='none',2600); }
-const APP_VER='v201';
+const APP_VER='v202';
 function renderMore(){
   const n=Object.keys(S.logs).length;
   let last=''; try{ last=localStorage.getItem('setlog.lastBackup')||''; }catch(e){}
@@ -1872,7 +1872,27 @@ const FOODS=[
  ["쌀과자", "개", 1, 30, 0.5],
  ["젤리", "봉", 1, 160, 3],
  ["꿀", "큰술", 1, 60, 0],
- ["올리브유", "큰술", 1, 120, 0]
+ ["올리브유", "큰술", 1, 120, 0],
+ ["닭가슴살 큐브", "g", 100, 120, 22],
+ ["소고기 스테이크", "g", 200, 500, 50],
+ ["연어 스테이크", "g", 150, 310, 30],
+ ["고등어 스테이크", "g", 100, 250, 20],
+ ["닭꼬치", "개", 1, 150, 12],
+ ["현미 누룽지", "g", 50, 185, 4],
+ ["오트밀 죽", "그릇", 1, 200, 7],
+ ["감자샐러드", "g", 100, 180, 3],
+ ["고구마말랭이", "g", 50, 160, 2],
+ ["단백질 쉐이크(우유)", "잔", 1, 260, 30],
+ ["그릭요거트+그래놀라", "컵", 1, 300, 15],
+ ["바나나우유", "개", 1, 210, 6],
+ ["초코우유", "개", 1, 230, 7],
+ ["편의점 닭가슴살 샐러드", "개", 1, 250, 20],
+ ["컵누들", "개", 1, 120, 3],
+ ["핫바", "개", 1, 160, 8],
+ ["군고구마", "개", 1, 200, 2.5],
+ ["순두부", "g", 350, 150, 15],
+ ["낫토", "개", 1, 90, 8],
+ ["콩국수", "그릇", 1, 650, 25]
 ];
 const isWt=t=>t==='g'||t==='ml';
 function qtyTxt(x){ const q=num(x.q), t=x.t||'개'; if(!q) return ''; if(isWt(t)) return ` ${q}${t}`; return q!==1?` ${q}${t}`:''; }
